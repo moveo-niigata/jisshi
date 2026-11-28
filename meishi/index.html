@@ -150,7 +150,7 @@ function run(fn){ // Apps Script の API を呼ぶ（鍵つき POST。text/plain
 function applyLink(str){
   var m = String(str).match(/#(.*)$/); if(!m) return false;
   var p = new URLSearchParams(m[1]), u = p.get('u'), k = p.get('k');
-  if (!u || !k || !/^https:\/\/script\.google\.com\//.test(u)) return false;
+  if (!u || !k || !/^https:\/\/script\.google\.com\//.test(u) || /\/dev$/.test(u)) return false; // /dev はテスト用でスマホから届かない
   localStorage.setItem('meishi_u', u); localStorage.setItem('meishi_k', k);
   return true;
 }
@@ -161,17 +161,27 @@ function setupFromText(){
 function start(){
   if (location.hash && applyLink(location.hash)) history.replaceState(null,'',location.pathname); // 鍵をアドレス欄・履歴に残さない
   var c = cfg();
+  if (c.u && /\/dev$/.test(c.u)) { resetCfg(); c = cfg(); } // 11/28〜29 の古いリンク（テスト用URL）が残っていたら消す
   if (!c.u || !c.k) { show('setup','初回設定'); $('fab').style.display='none'; return; }
   show('list'); load();
 }
 function fail(e){ busy(false); alert('エラー：'+(e&&e.message||e)); }
+function resetCfg(){ localStorage.removeItem('meishi_u'); localStorage.removeItem('meishi_k'); }
 
 /* 一覧 */
 function load(){
   run('listCards').then(function(list){
     cards = list.sort(function(a,b){ return (b.exchanged+b.created).localeCompare(a.exchanged+a.created); });
     renderList();
-  }).catch(fail);
+  }).catch(function(e){
+    busy(false);
+    var msg = String(e&&e.message||e);
+    if (/つながりません|鍵が違います/.test(msg) &&
+        confirm('エラー：'+msg+'\n\n電波があるのに続くときは、設定が古い可能性があります。設定し直しますか？（名刺のデータは消えません）')) {
+      resetCfg(); start(); return;
+    }
+    alert('エラー：'+msg);
+  });
 }
 function renderList(){
   var q = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
