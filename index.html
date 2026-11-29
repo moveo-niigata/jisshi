@@ -10,168 +10,132 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<script>
+/* 表示の色：自動（端末の設定）／ライト／ダーク。描画前に決めてちらつきを防ぐ */
+(function () {
+  var t = 'auto';
+  try { t = localStorage.getItem('jisshi_theme') || 'auto'; } catch (e) {}
+  if (t !== 'auto') document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
 <style>
-/* moveo デザイン基準書（2026-10-20）準拠：白地・黒とグレー・アクセントは濃紺1色・BIZ UDPゴシック・左揃え・表は横線だけ・面は塗らない。白地固定の1テーマ */
+/* 2026-11-29 E案（文章＋すごろく＋小さな棒）に作り直し。moveo デザイン基準書準拠：黒とグレー・アクセントは濃紺1色・BIZ UDPゴシック・左揃え・影と角丸のカードなし。
+   例外（このページ限り・本人判断）：失敗の赤（2026-11-21）、ダークモード（2026-11-29） */
 :root{
-  --black:#151617; --gray-d:#5D6064; --gray-l:#B9BBBE; --gray-xl:#ECECED; --white:#FFFFFF;
-  --accent:#1D2C4C; --red:#C8281E; /* 失敗だけに使う（本人判断 2026-11-21・基準書の1色ルールの例外） */
+  --white:#FFFFFF; --black:#151617; --gray-d:#5D6064; --gray-l:#B9BBBE; --gray-xl:#ECECED;
+  --accent:#1D2C4C; --red:#C8281E; --on-red:#FFFFFF;
   --font:"BIZ UDPGothic","BIZ UDPゴシック",system-ui,sans-serif;
   color-scheme:light;
 }
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --white:#141516; --black:#E9EAEB; --gray-d:#A2A5A9; --gray-l:#4B4E52; --gray-xl:#2A2C2F;
+    --accent:#A9BCE3; --red:#FF7468; --on-red:#141516; color-scheme:dark;
+  }
+}
+:root[data-theme=dark]{
+  --white:#141516; --black:#E9EAEB; --gray-d:#A2A5A9; --gray-l:#4B4E52; --gray-xl:#2A2C2F;
+  --accent:#A9BCE3; --red:#FF7468; --on-red:#141516; color-scheme:dark;
+}
 html,body{margin:0}
 body{background:var(--white);color:var(--black);font-family:var(--font);font-size:15px;line-height:1.6;overflow-x:hidden}
-.wrap{max-width:900px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:40px;box-sizing:border-box}
+.wrap{max-width:900px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:36px;box-sizing:border-box}
 .note{color:var(--gray-d);font-size:13px}
 .stale{color:var(--red);font-weight:700;font-size:14px;border-bottom:2px solid var(--red);padding-bottom:8px}
 .empty{color:var(--gray-d);font-size:14px;border-top:3px solid var(--accent);padding-top:14px}
+.fail{color:var(--red);font-weight:700}
 
-header{display:grid;gap:6px}
+/* 色の切り替え */
+.theme{max-width:900px;margin:12px auto 0;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 16px;box-sizing:border-box;display:flex;justify-content:flex-end}
+.theme div{display:flex;border:1px solid var(--gray-l);font-size:12px}
+.theme button{font:inherit;background:none;border:0;color:var(--gray-d);padding:5px 11px;cursor:pointer}
+.theme button[aria-pressed=true]{background:var(--black);color:var(--white);font-weight:700}
+
+header{display:grid;gap:4px}
 h1{font-size:24px;margin:0;font-weight:700;text-wrap:balance}
 h2{font-size:17px;margin:0;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 h2::before{content:"";width:20px;height:3px;background:var(--black);flex:none}
 h2 small{font-weight:400;font-size:12px;color:var(--gray-d)}
-section{display:grid;gap:12px;min-width:0}
-.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+section{display:grid;gap:10px;min-width:0}
 
-/* 要約：大きな数字はここの1つだけ */
-.summary{display:grid;grid-template-columns:auto 1fr;gap:6px 28px;align-items:start;border-top:3px solid var(--accent);padding-top:14px;min-width:0}
-.big{display:grid;gap:0}
-.big b{font-size:56px;line-height:1;color:var(--accent)}
-.big span{font-size:13px;font-weight:700}
-.summary ul{margin:4px 0 0;padding-left:1.2em;display:grid;gap:2px;min-width:0}
-.summary li{font-weight:700;overflow-wrap:anywhere}
-.summary li.fail{color:var(--red)}
-.summary .none{margin:4px 0 0;color:var(--gray-d)}
-.summary .rest{grid-column:1/-1;color:var(--gray-d);font-size:13px;border-top:1px solid var(--gray-l);padding-top:8px;overflow-wrap:anywhere}
-@media (max-width:460px){.summary{grid-template-columns:1fr}}
+/* 冒頭の文章 */
+.prose{font-size:16px;line-height:1.9;margin:0;max-width:40em;overflow-wrap:anywhere}
+.prose .fail{white-space:normal}
 
-/* 工程表 */
-.gantt{display:grid;min-width:640px;font-size:12px;grid-template-columns:9.5em repeat(var(--days),minmax(16px,1fr))}
-.gantt .h{color:var(--gray-d);text-align:center;font-size:10px;padding-bottom:4px;border-bottom:1px solid var(--black)}
-.gantt .h.today{color:var(--accent);font-weight:700}
-.gantt .lab{padding:7px 8px 7px 0;font-size:13px;border-bottom:1px solid var(--gray-l);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gantt .lab.ng{font-weight:700;color:var(--accent)}
-.gantt .lab.fail{font-weight:700;color:var(--red)}
-.gantt .c{border-bottom:1px solid var(--gray-l);position:relative;min-height:34px}
-.gantt .c.we{background-image:repeating-linear-gradient(0deg,transparent 0 3px,var(--gray-xl) 3px 4px)}
-.gantt .c.tday::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--accent)}
-.mk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;background:var(--black)}
-.mk.due{background:var(--white);border:1.5px dashed var(--black);border-radius:0;width:11px;height:11px}
-.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--gray-d);align-items:center}
-.legend i{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:5px}
+/* 毎月の業務：すごろく */
+.list{border-top:1px solid var(--black)}
+.sr{display:grid;grid-template-columns:13.5em 1fr 8.5em;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--gray-l)}
+.sr .nm{font-size:14px;font-weight:700;line-height:1.45;min-width:0}
+.sr .nm small{display:block;font-weight:400;font-size:11.5px;color:var(--gray-d);overflow-wrap:anywhere}
+.sr .nm.fail{color:var(--red)}
+.w{font-size:13px}
+.w.mid,.w.late{font-weight:700;color:var(--accent)}
+.w.ok{color:var(--gray-d)}
+.w.unk{color:var(--gray-d);border-bottom:1px dashed var(--gray-d);justify-self:start}
+.w.fail{font-weight:700;color:var(--red)}
+.sg{display:grid;grid-template-columns:repeat(var(--n),1fr);min-width:0}
+.nd{display:grid;justify-items:start;align-content:start;gap:1px;position:relative;font-size:12px;padding-right:6px;min-width:0}
+.nd span{overflow-wrap:anywhere;line-height:1.35;padding-top:3px}
+.nd small{font-size:10.5px;color:var(--gray-d);font-variant-numeric:tabular-nums}
+.nd i{width:15px;height:15px;border-radius:50%;border:2px solid var(--black);background:var(--white);position:relative;z-index:1;box-sizing:border-box}
+.nd::before{content:"";position:absolute;left:15px;right:0;top:6.5px;height:2px;background:var(--gray-l)}
+.nd:last-child::before{display:none}
+.nd.d::before{background:var(--black)}
+.nd.d i{background:var(--black)}
+.nd.now i{border-color:var(--accent);border-width:4px}
+.nd.now span{font-weight:700;color:var(--accent)}
+.nd.todo{color:var(--gray-d)}
+.nd.todo i{border-color:var(--gray-l)}
+.nd.x i{border-color:var(--red);border-width:4px}
+.nd.x span{font-weight:700;color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--gray-d);align-items:center}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid var(--black);vertical-align:-2px;margin-right:5px;box-sizing:border-box}
+.legend i.d{background:var(--black)}
+.legend i.now{border:3px solid var(--accent)}
+.legend i.todo{border-color:var(--gray-l)}
 
-/* 表（横線だけ） */
-table{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}
-th,td{text-align:left;padding:10px 12px 10px 0;vertical-align:middle}
-th{font-size:12px;color:var(--gray-d);font-weight:400;border-bottom:1px solid var(--black);white-space:nowrap}
-td{border-bottom:1px solid var(--gray-l)}
-td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-td .sub{display:block;font-size:11px;color:var(--gray-d);font-weight:400}
-.state{font-weight:400;white-space:nowrap}
-.state.ng{font-weight:700;color:var(--accent)}
-.state.fail{font-weight:700;color:var(--red)}
-.state.unk{color:var(--gray-d)}
-.nm-fail{font-weight:700;color:var(--red)}
-.mtable th:first-child,.mtable td:first-child{width:12em;min-width:12em}
-.mtable th:nth-child(3),.mtable td:nth-child(3){width:9em}
-.steps{display:flex;align-items:center;flex-wrap:wrap;row-gap:4px;gap:0}
-.st{font-size:12px;white-space:nowrap}
-.st::before{content:"□ ";color:var(--gray-d)}
-.st.d::before{content:"■ ";color:var(--black)}
-.st.n{font-weight:700}
-.arr{color:var(--gray-d);font-size:11px;padding:0 6px}
-.bar{display:flex;align-items:center;gap:8px}
-.bar .track{flex:1;min-width:60px;height:6px;background:var(--gray-xl)}
-.bar .fill{height:100%;background:var(--black)}
-
-/* 録音の流れ */
-.flow{display:flex;align-items:stretch;min-width:720px}
-.node{flex:1;border:1px solid var(--gray-l);padding:10px 12px;display:grid;gap:2px;font-size:12px;align-content:start}
-.node b{font-size:14px}
-.node .s{font-weight:400}
-.node .who{color:var(--gray-d);font-size:11px}
-.node.bad{border:2px solid var(--red)}
-.node.bad .s{font-weight:700;color:var(--red)}
-.node.late .s{font-weight:700;color:var(--accent)}
-.node.hold{border-style:dashed}
-.flow .ar{display:grid;place-items:center;width:26px;flex:none;font-size:16px}
-.flow .ar.stop{color:var(--gray-l)}
-
-/* 7日表 */
-.heat{display:grid;grid-template-columns:minmax(12em,1.6fr) repeat(var(--cols),minmax(34px,1fr)) minmax(7em,1fr);min-width:640px;font-size:12px}
-.heat .hd{color:var(--gray-d);text-align:center;padding-bottom:6px;font-size:11px;border-bottom:1px solid var(--black)}
-.heat .hd.l{text-align:left}
-.heat .grp{grid-column:1/-1;font-size:12px;color:var(--gray-d);font-weight:700;padding:14px 0 4px}
-.heat .nm{padding:7px 8px 7px 0;font-size:13px;border-bottom:1px solid var(--gray-l)}
-.heat .cl{display:grid;place-items:center;border-bottom:1px solid var(--gray-l);padding:5px 3px;font-weight:700;font-size:13px}
-.heat .cl i{display:grid;place-items:center;width:100%;max-width:26px;height:18px;font-style:normal}
-.heat .cl i.o{background:var(--black)}
-.heat .cl i.x{background:var(--red);color:var(--white)}
-.heat .cl i.n{color:var(--gray-l)}
-.heat .nx{padding:7px 0 7px 10px;color:var(--gray-d);border-bottom:1px solid var(--gray-l);font-size:12px;display:flex;align-items:center}
-.heat .nm.ng{font-weight:700;color:var(--red)}
-
-/* 毎月の業務：スマホ用のカード（PC では表を使う） */
-.mlist{display:none}
-.mcard{display:grid;gap:8px;padding:14px 0;border-bottom:1px solid var(--gray-l)}
-.mcard:first-child{border-top:1px solid var(--black)}
-.mcard .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.mcard .nm{font-size:16px;font-weight:700;line-height:1.4}
-.mcard .sub{font-size:12px;color:var(--gray-d);overflow-wrap:anywhere}
-.mcard .steps{flex-wrap:wrap;white-space:normal;row-gap:4px}
-.mcard .st{font-size:14px}
-.mcard .meta{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px}
-.mcard .meta .bar{flex:1}
-.mcard .due{color:var(--gray-d);white-space:nowrap}
-.mcard .due b{color:var(--accent)}
-
-/* スマホ（幅700px以下）：横スクロールをなくし、縦に並べる */
-@media (max-width:700px){
-  body{font-size:16px}
-  .wrap{gap:36px;padding-block:20px 40px}
-  h1{font-size:21px}
-  h2{font-size:18px}
-  .note{font-size:13px}
-  .summary{grid-template-columns:auto 1fr;gap:4px 18px;align-items:center}
-  .big b{font-size:48px}
-  .summary .rest{font-size:14px;line-height:1.7}
-
-  .mtable{display:none}
-  .mlist{display:block}
-
-  /* 工程表：業務名を上の行に出し、日付のマスは画面幅いっぱいに */
-  .gantt{min-width:0;grid-template-columns:repeat(var(--days),1fr)}
-  .gantt .h0{display:none}
-  .gantt .h{font-size:10px;padding-bottom:6px;overflow:visible;white-space:nowrap}
-  .gantt .h.minor{color:transparent}
-  .gantt .lab{grid-column:1/-1;border-bottom:0;padding:12px 0 4px;font-size:14px;white-space:normal}
-  .gantt .c{min-height:26px}
-  .mk{width:10px;height:10px}
-  .mk.due{width:9px;height:9px}
-  .legend{font-size:13px;gap:10px 16px}
-
-  /* 録音の流れ：縦に */
-  .flow{flex-direction:column;min-width:0}
-  .node{grid-template-columns:1fr auto;align-items:baseline;gap:2px 12px;padding:10px 12px}
-  .node b{font-size:15px}
-  .node .s{font-size:14px;text-align:right}
-  .node .who{grid-column:1/-1;font-size:12px}
-  .flow .ar{width:auto;height:20px;transform:rotate(90deg);font-size:14px}
-
-  /* 自動化の直近7日：名前を上の行に */
-  .heat{min-width:0;grid-template-columns:repeat(var(--cols),1fr) auto}
-  .heat .hd.l:first-child{display:none}
-  .heat .hd{font-size:12px}
-  .heat .nm{grid-column:1/-1;border-bottom:0;padding:10px 0 2px;font-size:14px}
-  .heat .cl{padding:4px 2px}
-  .heat .cl i{max-width:none;height:20px}
-  .heat .nx{padding-left:8px;font-size:12px;white-space:nowrap}
-}
+/* 自動化：小さな棒 */
+.auto{border-top:1px solid var(--black)}
+.ah,.ar{display:grid;grid-template-columns:1fr 76px 3.5em 7.5em;gap:12px;align-items:center}
+.ah{font-size:11px;color:var(--gray-d);padding:6px 0 4px;border-bottom:1px solid var(--black);margin-top:-1px}
+.ag{font-size:12px;font-weight:700;color:var(--gray-d);padding:12px 0 2px}
+.ar{padding:7px 0;border-bottom:1px solid var(--gray-xl);font-size:13px}
+.ar .an{min-width:0;overflow-wrap:anywhere}
+.ar .an.ng{color:var(--red);font-weight:700}
+.ar .res{white-space:nowrap}
+.ar .nx{color:var(--gray-d);font-size:12px;white-space:nowrap}
+.sp{display:block}
+.sp .o{fill:var(--black)}
+.sp .x{fill:var(--red)}
+.sp .n{fill:var(--gray-l)}
 
 footer{color:var(--gray-d);font-size:12px;border-top:1px solid var(--gray-l);padding-top:10px}
+
+/* スマホ（幅700px以下）：同じ部品を縦に積む。横スクロールなし */
+@media (max-width:700px){
+  body{font-size:16px}
+  .wrap{gap:32px;padding-block:12px 40px}
+  h1{font-size:21px}
+  h2{font-size:18px}
+  .prose{font-size:16px;line-height:1.85}
+  .sr{grid-template-columns:1fr auto;gap:8px 12px;padding:14px 0}
+  .sr .nm{font-size:15px}
+  .sr .w{grid-column:2;grid-row:1;align-self:start;text-align:right}
+  .sr .sg{grid-column:1/-1}
+  .nd{font-size:12.5px}
+  .ah{display:none}
+  .ar{grid-template-columns:76px auto 1fr;gap:4px 12px;padding:10px 0}
+  .ar .an{grid-column:1/-1;font-size:14px}
+  .ar .nx{justify-self:end}
+}
+@media print{
+  :root,:root[data-theme=dark]{--white:#FFFFFF;--black:#151617;--gray-d:#5D6064;--gray-l:#B9BBBE;--gray-xl:#ECECED;--accent:#1D2C4C;--red:#C8281E;--on-red:#FFFFFF;color-scheme:light}
+  .theme{display:none}
+}
 </style>
 </head>
 <body>
+<div class="theme"><div role="group" aria-label="表示の色"><button type="button" data-t="auto">自動</button><button type="button" data-t="light">ライト</button><button type="button" data-t="dark">ダーク</button></div></div>
 <div class="wrap" id="app"></div>
 
 <script>
@@ -197,9 +161,52 @@ function fmtStamp(iso) {
   if (!p) return esc(iso || '不明');
   return p.m + '/' + p.d + '（' + WD[weekday(p.y, p.m, p.d)] + '）' + (p.hh ? p.hh + ':' + p.mm : '');
 }
+function md(iso) { var p = parts(iso); return p ? p.m + '/' + p.d : ''; }
 
 function shell(inner) {
   return inner + '<footer>出しているのは業務名・日時・件数だけです。利用者名・職員名・要配慮情報は載せません。</footer>';
+}
+
+/* 業務1件：どこまで済んだか */
+function progressOf(r) {
+  var steps = r.steps || [];
+  var next = -1;
+  for (var i = 0; i < steps.length; i++) { if (!steps[i].done) { next = i; break; } }
+  var lv = r.level;
+  var cls, txt;
+  if (lv === 'unknown') { cls = 'unk'; txt = '判定できず'; }
+  else if (lv === 'fail') { cls = 'fail'; txt = '✕ ' + (r.state || '失敗'); }
+  else if (next === -1) { cls = 'ok'; txt = '全工程 済'; }
+  else if (lv === 'late') { cls = 'late'; txt = (r.state || '遅れ') + (next > 0 ? '（' + steps[next - 1].label + ' まで済）' : ''); }
+  else if (next === 0) { cls = 'mid'; txt = 'まだ始まっていない'; }
+  else { cls = 'mid'; txt = steps[next - 1].label + ' まで済'; }
+  return { steps: steps, next: next, cls: cls, txt: txt };
+}
+
+function sugoroku(r, pr) {
+  var steps = pr.steps;
+  if (!steps.length) return '<div></div>';
+  var stop = r.level === 'fail' ? ' x' : ' now';
+  var out = '';
+  steps.forEach(function (s, i) {
+    var c = s.done ? 'd' : ((i === pr.next && r.level !== 'unknown') ? stop.trim() : 'todo');
+    var sub = s.date ? md(s.date) : (c === 'now' ? '次' : '');
+    out += '<div class="nd ' + c + '"><i></i><span>' + esc(s.label) + '</span><small>' + esc(sub) + '</small></div>';
+  });
+  return '<div class="sg" style="--n:' + steps.length + '">' + out + '</div>';
+}
+
+/* 自動化の7日：文字の大きさの小さな棒。色に加えて、失敗は下線、予定なしは細線で白黒でも読める */
+function spark(cells) {
+  var s = '';
+  for (var k = 0; k < cells.length; k++) {
+    var x = k * 11, c = cells[k];
+    if (c === 'ok') s += '<rect class="o" x="' + x + '" y="2" width="7" height="11"/>';
+    else if (c === 'fail') s += '<rect class="x" x="' + x + '" y="2" width="7" height="11"/><rect class="x" x="' + x + '" y="15" width="7" height="2"/>';
+    else s += '<rect class="n" x="' + x + '" y="12" width="7" height="1"/>';
+  }
+  var w = cells.length * 11;
+  return '<svg class="sp" width="' + w + '" height="17" viewBox="0 0 ' + w + ' 17" role="img" aria-label="直近' + cells.length + '日">' + s + '</svg>';
 }
 
 function renderPage(data, nowMs) {
@@ -212,12 +219,10 @@ function renderPage(data, nowMs) {
 
   var mp = /^(\d{4})-(\d{2})/.exec(data.month) || [];
   var Y = +mp[1], M = +mp[2];
-  var days = new Date(Date.UTC(Y, M, 0)).getUTCDate();
-  var tp = parts(data.today);
-  var today = (tp && tp.y === Y && tp.m === M) ? tp.d : 0;
   var monthly = data.monthly || [];
   var alerts = data.alerts || [];
   var pending = data.pending || [];
+  var unknown = data.unknown || [];
   var h = '';
 
   /* 古いデータの警告 */
@@ -229,140 +234,84 @@ function renderPage(data, nowMs) {
   h += '<header><h1>業務の実施状況　' + Y + '年' + M + '月</h1>' +
        '<div class="note">最終更新 ' + fmtStamp(data.generated_at) + '　PC から1時間ごとに更新</div></header>';
 
-  /* 要約 */
-  h += '<div class="summary"><div class="big"><b>' + alerts.length + '</b><span>要対応</span></div>';
+  /* 冒頭の文章 */
+  var prs = monthly.map(progressOf);
+  var doneN = prs.filter(function (p) { return p.cls === 'ok'; }).length;
+  var t = '';
+  if (monthly.length) t += M + '月の毎月の業務は<b>' + monthly.length + '件のうち' + doneN + '件が済</b>。';
   if (alerts.length) {
-    h += '<ul>' + alerts.map(function (a) {
-      return a.level === 'fail'
-        ? '<li class="fail">✕ ' + esc(a.text) + '</li>'
-        : '<li>' + esc(a.text) + '</li>';
-    }).join('') + '</ul>';
+    t += '止まっているもの：' + alerts.map(function (a) {
+      return a.level === 'fail' ? '<span class="fail">✕ ' + esc(a.text) + '</span>' : '<b>' + esc(a.text) + '</b>';
+    }).join('、') + '。';
   } else {
-    h += '<p class="none">止まっているものはありません。</p>';
+    t += '止まっているものはありません。';
   }
-  h += '<div class="rest">今月まだ（期限前）' + pending.length + '件' +
-       (pending.length ? '：' + pending.map(esc).join('・') : '') +
-       '　／　済み・正常 ' + esc(data.ok_count == null ? '—' : data.ok_count) + '件</div></div>';
+  if (pending.length) t += '途中：' + pending.map(esc).join('、') + '。';
+  /* unknown の文はそれ自体に「判定できず」を含むので、見出し語を付けない */
+  if (unknown.length) t += unknown.map(function (u) { return /判定できず/.test(u) ? esc(u) : '判定できず：' + esc(u); }).join('、') + '。';
+  h += '<p class="prose">' + t + '</p>';
 
-  /* 工程表 */
+  /* 毎月の業務：すごろく */
   if (monthly.length) {
-    var g = '<div class="gantt" style="--days:' + days + '"><div class="h h0"></div>';
-    for (var d = 1; d <= days; d++) {
-      var major = d === 1 || d % 5 === 0 || d === today;
-      g += '<div class="h' + (d === today ? ' today' : '') + (major ? '' : ' minor') + '">' + d + '</div>';
-    }
-    monthly.forEach(function (r) {
-      var marks = r.marks || [];
-      var dp = parts(r.due);
-      var dueDay = (dp && dp.y === Y && dp.m === M) ? dp.d : 0;
-      var cls = r.level === 'fail' ? ' fail' : (r.level === 'late' ? ' ng' : '');
-      g += '<div class="lab' + cls + '" title="' + esc(r.name) + '">' + (r.level === 'fail' ? '✕ ' : '') + esc(r.name) + '</div>';
-      for (var d2 = 1; d2 <= days; d2++) {
-        var w = weekday(Y, M, d2);
-        var inner = marks.indexOf(d2) !== -1 ? '<span class="mk"></span>' : (dueDay === d2 ? '<span class="mk due"></span>' : '');
-        g += '<div class="c' + (w === 0 || w === 6 ? ' we' : '') + (d2 === today ? ' tday' : '') + '">' + inner + '</div>';
-      }
+    var rows = '';
+    monthly.forEach(function (r, i) {
+      var pr = prs[i];
+      var sub = [];
+      if (r.note) sub.push(esc(r.note));
+      var due = r.due_label && r.due_label !== '—' ? r.due_label : (r.due ? md(r.due) : '');
+      if (due) sub.push('期限 ' + esc(due));
+      rows += '<div class="sr"><div class="nm' + (r.level === 'fail' ? ' fail' : '') + '">' + esc(r.name) +
+        (sub.length ? '<small>' + sub.join('　') + '</small>' : '') + '</div>' +
+        sugoroku(r, pr) +
+        '<span class="w ' + pr.cls + '">' + esc(pr.txt) + '</span></div>';
     });
-    g += '</div>';
-    h += '<section><h2>今月の工程表 <small>いつ何をしたか</small></h2><div class="scroll">' + g + '</div>' +
-      '<div class="legend">' +
-      '<span><i style="background:var(--black);border-radius:50%"></i>実施した日</span>' +
-      '<span><i style="border:1.5px dashed var(--black)"></i>期限</span>' +
-      '<span><i style="background-image:repeating-linear-gradient(0deg,transparent 0 3px,var(--gray-l) 3px 4px)"></i>土日</span>' +
-      (today ? '<span><i style="width:2px;background:var(--accent)"></i>今日（' + today + '日）</span>' : '') +
-      '</div></section>';
-  }
-
-  /* 毎月の業務 */
-  if (monthly.length) {
-    var cards = '';
-    var t = '<table><thead><tr><th>業務</th><th>段階（■ 済　□ まだ）</th><th>進み具合</th><th>状態</th><th>期限</th></tr></thead><tbody>';
-    monthly.forEach(function (r) {
-      var steps = r.steps || [];
-      var nextIdx = -1;
-      for (var i = 0; i < steps.length; i++) { if (!steps[i].done) { nextIdx = i; break; } }
-      var st = steps.map(function (s, i) {
-        return '<span class="st' + (s.done ? ' d' : (i === nextIdx ? ' n' : '')) + '">' + esc(s.label) + '</span>';
-      }).join('<span class="arr">→</span>');
-      var pg = r.progress || {};
-      var pct = pg.total ? Math.max(0, Math.min(100, Math.round(100 * (pg.done || 0) / pg.total))) : (r.state === '済' ? 100 : 0);
-      var lv = r.level;
-      var name = esc(r.name);
-      if (lv === 'late') name = '<b>' + name + '</b>';
-      if (lv === 'fail') name = '<span class="nm-fail">✕ ' + name + '</span>';
-      if (r.note) name += '<span class="sub">' + esc(r.note) + '</span>';
-      var stCls = lv === 'fail' ? ' fail' : (lv === 'late' ? ' ng' : (lv === 'unknown' ? ' unk' : ''));
-      var stTxt = esc(r.state || '');
-      if (lv === 'fail') stTxt = '✕ ' + stTxt;
-      if (lv === 'unknown') stTxt = '－ ' + stTxt;
-      var due = r.due_label || r.due || '—';
-      due = esc(due);
-      if (lv === 'late') due = '<b>' + due + '</b>';
-      t += '<tr><td>' + name + '</td>' +
-        '<td><div class="steps">' + st + '</div></td>' +
-        '<td><div class="bar"><div class="track"><div class="fill" style="width:' + pct + '%"></div></div><span class="num">' + esc(pg.label || '') + '</span></div></td>' +
-        '<td><span class="state' + stCls + '">' + stTxt + '</span></td>' +
-        '<td class="num">' + due + '</td></tr>';
-      var cnm = esc(r.name);
-      if (lv === 'fail') cnm = '<span class="nm-fail">✕ ' + cnm + '</span>';
-      else if (lv === 'late') cnm = '<span style="color:var(--accent)">' + cnm + '</span>';
-      cards += '<div class="mcard"><div class="top"><span class="nm">' + cnm + '</span>' +
-        '<span class="state' + stCls + '">' + stTxt + '</span></div>' +
-        (r.note ? '<div class="sub">' + esc(r.note) + '</div>' : '') +
-        '<div class="steps">' + st + '</div>' +
-        '<div class="meta"><div class="bar"><div class="track"><div class="fill" style="width:' + pct + '%"></div></div><span class="num">' + esc(pg.label || '') + '</span></div>' +
-        '<span class="due">期限 ' + due + '</span></div></div>';
-    });
-    t += '</tbody></table>';
-    h += '<section><h2>毎月の業務 <small>成果物と状態ファイルから自動で判定</small></h2><div class="scroll mtable">' + t + '</div><div class="mlist">' + cards + '</div></section>';
-  }
-
-  /* 録音の流れ */
-  var pl = data.pipeline || [];
-  if (pl.length) {
-    var f = '<div class="flow">';
-    pl.forEach(function (n, i) {
-      if (i > 0) f += '<div class="ar' + (pl[i - 1].level === 'fail' ? ' stop' : '') + '">→</div>';
-      var held = n.level === 'pending' || (i > 0 && pl[i - 1].level === 'fail');
-      var cls = n.level === 'fail' ? ' bad' : (n.level === 'late' ? ' late' : (held ? ' hold' : ''));
-      f += '<div class="node' + cls + '"><b>' + esc(n.name) + '</b>' +
-        '<span class="s">' + (n.level === 'fail' ? '✕ ' : '') + esc(n.status_text) + '</span>' +
-        '<span class="who">' + esc(n.who) + '</span></div>';
-    });
-    f += '</div>';
-    h += '<section><h2>録音の流れ <small>どこで止まっているか</small></h2><div class="scroll">' + f + '</div></section>';
+    h += '<section><h2>毎月の業務 <small>どこまで進んだか</small></h2><div class="list">' + rows + '</div>' +
+      '<div class="legend"><span><i class="d"></i>済</span><span><i class="now"></i>次の工程</span><span><i class="todo"></i>まだ</span></div></section>';
   }
 
   /* 自動化の直近7日 */
   var au = data.automation || {};
   var ad = au.days || [];
   if (ad.length && (au.groups || []).length) {
-    var cols = ad.length;
-    var s = '<div class="heat" style="--cols:' + cols + '">' +
-      '<div class="hd l">自動化</div>' +
-      ad.map(function (x) { var p = parts(x); return '<div class="hd">' + (p ? p.d + '日' : esc(x)) + '</div>'; }).join('') +
-      '<div class="hd l">次回</div>';
+    var p0 = parts(ad[0]), p1 = parts(ad[ad.length - 1]);
+    var range = (p0 && p1) ? p0.m + '/' + p0.d + '–' + (p1.m === p0.m ? '' : p1.m + '/') + p1.d : '';
+    var s = '<div class="auto"><div class="ah"><span>自動化</span><span>' + esc(range) + '</span><span>最後</span><span>次</span></div>';
     au.groups.forEach(function (gr) {
-      s += '<div class="grp">' + esc(gr.name) + '</div>';
+      s += '<div class="ag">' + esc(gr.name) + '</div>';
       (gr.items || []).forEach(function (it) {
-        var cells = it.cells || [];
-        var bad = cells.indexOf('fail') !== -1 || it.last_result === 'fail';
-        s += '<div class="nm' + (bad ? ' ng' : '') + '">' + (bad ? '✕ ' : '') + esc(it.name) + '</div>';
-        for (var k = 0; k < cols; k++) {
-          var c = cells[k];
-          s += '<div class="cl">' + (c === 'ok' ? '<i class="o" title="正常"></i>' : (c === 'fail' ? '<i class="x" title="失敗">✕</i>' : '<i class="n" title="予定なし">－</i>')) + '</div>';
-        }
+        var bad = it.level === 'fail' || it.last_result === 'fail';
         var nx = it.next == null || it.next === '' ? '—' : String(it.next);
         if (/^\d/.test(nx)) nx = '次回 ' + nx;
-        s += '<div class="nx">' + esc(nx) + '</div>';
+        s += '<div class="ar"><span class="an' + (bad ? ' ng' : '') + '">' + (bad ? '✕ ' : '') + esc(it.name) + '</span>' +
+          spark(it.cells || []) +
+          '<span class="res' + (bad ? ' fail' : '') + '">' + (it.last_result === 'fail' ? '失敗' : (it.last_result === 'ok' ? '正常' : '—')) + '</span>' +
+          '<span class="nx">' + esc(nx) + '</span></div>';
       });
     });
     s += '</div>';
-    h += '<section><h2>自動化の直近' + cols + '日 <small>■ 正常　✕ 失敗　－ 予定なし（土日・PC停止）</small></h2><div class="scroll">' + s + '</div></section>';
+    h += '<section><h2>自動化の直近' + ad.length + '日</h2>' + s +
+      '<div class="legend">黒＝正常　赤と下線＝失敗　細線＝予定なし（土日・PC停止）</div></section>';
   }
 
   return shell(h);
 }
+
+/* 色の切り替えボタン */
+(function () {
+  if (typeof document === 'undefined') return;
+  var root = document.documentElement;
+  function set(t, save) {
+    if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+    if (save) { try { localStorage.setItem('jisshi_theme', t); } catch (e) {} }
+    var bs = document.querySelectorAll('.theme button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-t') === t));
+  }
+  var cur = 'auto';
+  try { cur = localStorage.getItem('jisshi_theme') || 'auto'; } catch (e) {}
+  set(cur, false);
+  var bs = document.querySelectorAll('.theme button');
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () { set(this.getAttribute('data-t'), true); });
+})();
 
 (function () {
   if (typeof document === 'undefined') return;
@@ -391,7 +340,7 @@ function renderPage(data, nowMs) {
       '<p class="note">この機器で初めて開くときだけ、鍵を入れます。鍵はこの機器の中にだけ保存されます。</p>' +
       '<form id="kf" style="display:grid;gap:8px;max-width:520px">' +
       '<input id="kin" autocomplete="off" inputmode="text" style="font:inherit;padding:10px;border:1px solid var(--gray-l)" placeholder="鍵（英数字）">' +
-      '<button style="font:inherit;font-weight:700;padding:10px;border:0;background:var(--accent);color:#fff">保存して開く</button></form></section>';
+      '<button style="font:inherit;font-weight:700;padding:10px;border:0;background:var(--accent);color:var(--white)">保存して開く</button></form></section>';
     document.getElementById('kf').addEventListener('submit', function (ev) {
       ev.preventDefault();
       var v = (document.getElementById('kin').value || '').trim();
