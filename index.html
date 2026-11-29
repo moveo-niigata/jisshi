@@ -5,17 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>業務の実施状況</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1D2C4C">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<meta name="theme-color" id="tc" content="#FFFFFF">
 <script>
 /* 表示の色：自動（端末の設定）／ライト／ダーク。描画前に決めてちらつきを防ぐ */
 (function () {
   var t = 'auto';
   try { t = localStorage.getItem('jisshi_theme') || 'auto'; } catch (e) {}
   if (t !== 'auto') document.documentElement.setAttribute('data-theme', t);
+  /* スマホの上の帯（ステータスバー）の色も画面に合わせる */
+  window.jisshiBar = function () {
+    var m = document.getElementById('tc');
+    if (!m) return;
+    var th = document.documentElement.getAttribute('data-theme');
+    var dark = th ? th === 'dark' : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    m.setAttribute('content', dark ? '#141516' : '#FFFFFF');
+  };
+  window.jisshiBar();
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', window.jisshiBar);
+    else if (mq.addListener) mq.addListener(window.jisshiBar);
+  }
 })();
 </script>
 <style>
@@ -303,6 +317,7 @@ function renderPage(data, nowMs) {
   function set(t, save) {
     if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
     if (save) { try { localStorage.setItem('jisshi_theme', t); } catch (e) {} }
+    if (window.jisshiBar) window.jisshiBar();
     var bs = document.querySelectorAll('.theme button');
     for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-t') === t));
   }
