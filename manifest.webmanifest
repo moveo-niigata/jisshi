@@ -1,8 +1,9 @@
 {
   "name": "業務の実施状況",
   "short_name": "実施状況",
-  "start_url": "./",
-  "scope": "./",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./index.html",
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#1D2C4C",
