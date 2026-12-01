@@ -265,6 +265,17 @@ function renderPage(data, nowMs) {
   if (unknown.length) t += unknown.map(function (u) { return /判定できず/.test(u) ? esc(u) : '判定できず：' + esc(u); }).join('、') + '。';
   h += '<p class="prose">' + t + '</p>';
 
+  /* 今朝の通知の件数（2026-12-01：中身はチャットの朝の通知に書き、ここは件数だけ） */
+  var mo = data.morning;
+  if (mo && mo.ok) {
+    var ms = [];
+    if (mo.focus) ms.push('今日まず <b>' + mo.focus + '件</b>');
+    if (mo.stalled) ms.push('止まっている・待っている <b>' + mo.stalled + '件</b>');
+    if (mo.overdue) ms.push('期限切れの ToDo <b>' + mo.overdue + '件</b>' + (mo.stale ? '（うち1週間以上 ' + mo.stale + '件）' : ''));
+    h += '<p class="prose">今朝の通知（' + fmtStamp(mo.generated_at) + '）：' +
+      (ms.length ? ms.join('・') + '。中身は Google チャットの朝の通知で。' : '急ぐもの・止まっているものはありません。') + '</p>';
+  }
+
   /* 毎月の業務：すごろく */
   if (monthly.length) {
     var rows = '';
