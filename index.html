@@ -123,6 +123,31 @@ section{display:grid;gap:10px;min-width:0}
 .sp .x{fill:var(--red)}
 .sp .n{fill:var(--gray-l)}
 
+/* 申し送り（2026-12-03 案A）：1件1枚。状態はすごろくの丸2つ（○○未反映・●●反映済み・濃紺の太丸＝要確認）。赤は使わない */
+.ms-sum{font-size:15px;margin:0}
+.ms-sum b{color:var(--accent)}
+.ms-grp{font-size:12px;font-weight:700;color:var(--gray-d);border-bottom:1px solid var(--black);padding-bottom:3px;margin-top:6px}
+.ms{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--gray-l);align-items:center}
+.ms .pj{font-weight:700;font-size:15px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.ms .mt{grid-column:1;font-size:12.5px;color:var(--gray-d)}
+.ms .st{grid-column:2;grid-row:1/3;display:grid;justify-items:end;gap:4px;font-size:11.5px}
+.ms .dt{display:flex;align-items:center}
+.ms .dt i{width:13px;height:13px;border-radius:50%;border:2px solid var(--black);background:var(--white);box-sizing:border-box}
+.ms .dt em{width:22px;height:2px;background:var(--gray-l)}
+.ms.todo .dt i{border-color:var(--gray-l)}
+.ms.todo .st b{font-weight:400;color:var(--gray-d)}
+.ms.chk{border-left:4px solid var(--accent);padding-left:10px}
+.ms.chk .dt i:first-child{border-color:var(--accent);border-width:4px}
+.ms.chk .st b{color:var(--accent)}
+.ms.done .dt i{background:var(--black)}
+.ms.done .dt em{background:var(--black)}
+.ms.done .pj{font-weight:400;color:var(--gray-d)}
+.ms.done .st b{font-weight:400}
+details.ms-done summary{cursor:pointer;font-size:13px;color:var(--gray-d);padding:9px 0;border-bottom:1px solid var(--gray-l);list-style:none}
+details.ms-done summary::-webkit-details-marker{display:none}
+details.ms-done summary::before{content:"▸ "}
+details.ms-done[open] summary::before{content:"▾ "}
+
 footer{color:var(--gray-d);font-size:12px;border-top:1px solid var(--gray-l);padding-top:10px}
 
 /* スマホ（幅700px以下）：同じ部品を縦に積む。横スクロールなし */
@@ -178,7 +203,7 @@ function fmtStamp(iso) {
 function md(iso) { var p = parts(iso); return p ? p.m + '/' + p.d : ''; }
 
 function shell(inner) {
-  return inner + '<footer>出しているのは業務名・日時・件数だけです。利用者名・職員名・要配慮情報は載せません。</footer>';
+  return inner + '<footer>出しているのは業務名・案件名・日時・件数だけです。利用者名・職員名・要配慮情報は載せません。</footer>';
 }
 
 /* 業務1件：どこまで済んだか */
@@ -292,6 +317,26 @@ function renderPage(data, nowMs) {
     });
     h += '<section><h2>毎月の業務 <small>どこまで進んだか</small></h2><div class="list">' + rows + '</div>' +
       '<div class="legend"><span><i class="d"></i>済</span><span><i class="now"></i>次の工程</span><span><i class="todo"></i>まだ</span></div></section>';
+  }
+
+  /* 申し送り（2026-12-03 案A）：反映台帳の状態。件名は出さず、案件名・種類・日時・状態だけ */
+  var mk = data.moushiokuri;
+  if (mk && mk.counts) {
+    var c = mk.counts, its = mk.items || [];
+    var card = function (x) {
+      var cl = x.state === '要確認' ? 'chk' : (x.state === '反映済み' ? 'done' : 'todo');
+      return '<div class="ms ' + cl + '"><div class="pj">' + esc(x.anken) + '</div>' +
+        '<div class="mt">' + fmtStamp(x.at) + '・' + esc(x.kind) + '</div>' +
+        '<div class="st"><span class="dt"><i></i><em></em><i></i></span><b>' + esc(x.state) + '</b></div></div>';
+    };
+    var g = function (st) { return its.filter(function (x) { return x.state === st; }); };
+    var chk = g('要確認'), mi = g('未反映'), dn = g('反映済み');
+    var b = '<p class="ms-sum">要確認 <b>' + (c['要確認'] || 0) + '</b>・未反映 <b>' + (c['未反映'] || 0) + '</b>・直近7日の反映済み ' + (c['反映済み7日'] || 0) + '</p>';
+    if (chk.length) b += '<div class="ms-grp">要確認</div>' + chk.map(card).join('');
+    if (mi.length) b += '<div class="ms-grp">未反映</div>' + mi.map(card).join('');
+    if (!chk.length && !mi.length) b += '<div class="note">未反映・要確認はありません。</div>';
+    if (dn.length) b += '<details class="ms-done"><summary>反映済み（直近7日）' + dn.length + '件</summary>' + dn.map(card).join('') + '</details>';
+    h += '<section><h2>申し送り <small>Duet からの件が案件ノートへ反映されたか</small></h2>' + b + '</section>';
   }
 
   /* 自動化の直近7日 */
