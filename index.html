@@ -189,6 +189,9 @@ footer{color:var(--gray-d);font-size:12px;border-top:1px solid var(--gray-l);pad
 .tk.done{opacity:.35}
 .tk.done .ck{background:var(--black)}
 .tk.done .ti{text-decoration:line-through}
+.tk.mt .mk{grid-row:1/3;width:14px;height:14px;border-radius:50%;border:4px solid var(--accent);box-sizing:border-box;margin:4px 0 0 4px}
+.tk.mt .ti b{font-weight:700}
+.mtnote{font-size:12.5px;color:var(--gray-d);padding-top:4px}
 .tnone{font-size:13px;border:1px dashed var(--gray-l);padding:10px;color:var(--gray-d)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));width:min(860px,calc(100% - 32px));box-sizing:border-box;background:var(--black);color:var(--white);font-size:13.5px;padding:10px 12px;display:none;justify-content:space-between;align-items:center;gap:12px;z-index:5}
 .toast.on{display:flex}
@@ -356,7 +359,7 @@ function renderPage(data, nowMs) {
 
   /* ToDo ボタン（2026-12-04）：数は毎時の集計（status.todo.counts）から。todo が無い status では出さない */
   var td = data.todo;
-  if (td && td.counts) h += todoButton(td.counts);
+  if (td && td.counts) h += todoButton(td.counts, data.my_turn);
 
   /* 毎月の業務：すごろく */
   if (monthly.length) {
@@ -432,9 +435,10 @@ var TODO_HIDE = ['マイタスク', 'My Tasks'];
 var TODO_FLAG_ORDER = { overdue: 0, implicit_past: 1, soon: 2, implicit: 3, later: 4, nodue: 5 };
 var TODO_API = null;
 
-function todoButton(c) {
+function todoButton(c, mt) {
   var od = +c.overdue || 0;
-  var sub = (od ? '<span class="fail">期限切れ ' + od + '</span>' : '期限切れ 0') +
+  var sub = (mt && mt.count ? '毎月の業務 あなたの番 ' + (+mt.count) + '・' : '') +
+    (od ? '<span class="fail">期限切れ ' + od + '</span>' : '期限切れ 0') +
     '・期限が近い ' + (+c.soon || 0) + '・期限なし ' + (+c.nodue || 0);
   return '<button type="button" class="todo-btn" data-go="todo"><span><b>ToDo ' + (+c.total || 0) + '件</b>' +
     '<span class="sub">' + sub + '</span></span><em aria-hidden="true">›</em></button>';
@@ -579,10 +583,25 @@ function renderTodoView(status, st, nowMs) {
     groups.push({ n: n, id: 'L' + (li + 1), rows: rs, pjs: pjs, od: rs.some(function (r) { return r.flag === 'overdue'; }) });
   });
 
-  if (groups.length) {
-    h += '<nav class="jump" aria-label="リストへ移る">' + groups.map(function (g) {
+  /* 毎月の業務：あなたの番（2026-12-04）。すごろくの次の工程のうち本人が動かすもの。ToDo には入れず、成果物を置けば次の集計で消える */
+  var mt = status && status.my_turn && status.my_turn.items ? status.my_turn.items : [];
+  if (groups.length || mt.length) {
+    h += '<nav class="jump" aria-label="リストへ移る">' +
+      (mt.length ? '<a href="#" data-jump="LM"' + (mt.some(function (x) { return x.flag === 'overdue'; }) ? ' class="od"' : '') + '>あなたの番<small>' + mt.length + '</small></a>' : '') +
+      groups.map(function (g) {
       return '<a href="#" data-jump="' + g.id + '"' + (g.od ? ' class="od"' : '') + '>' + esc(g.n) + '<small>' + g.rows.length + '</small></a>';
     }).join('') + '</nav>';
+  }
+  if (mt.length) {
+    h += '<section id="LM"><div class="tl">毎月の業務：あなたの番 <small>' + mt.length + '件</small></div>' +
+      '<div class="mtnote">進み具合はトップのすごろくで。済の操作は要りません（成果物を置けば次の集計で消えます）。</div>';
+    mt.forEach(function (x) {
+      var dc = (x.flag === 'overdue' || x.flag === 'implicit_past') ? ' od' : ((x.flag === 'soon' || x.flag === 'implicit') ? ' ac' : '');
+      h += '<div class="tk mt"><i class="mk" aria-hidden="true"></i>' +
+        '<div class="ti"><b>' + esc(x.name) + (x.period ? '（' + esc(x.period) + '）' : '') + '</b>：' + esc(x.action) + '</div>' +
+        '<div class="du' + dc + '">' + esc(x.flag_text || '') + '</div></div>';
+    });
+    h += '</section>';
   }
 
   groups.forEach(function (g) {
