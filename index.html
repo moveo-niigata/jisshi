@@ -150,6 +150,52 @@ details.ms-done[open] summary::before{content:"▾ "}
 
 footer{color:var(--gray-d);font-size:12px;border-top:1px solid var(--gray-l);padding-top:10px}
 
+/* ToDo（2026-12-04）：トップのボタン1つ＋別画面。赤は期限切れだけ、期限が近いものは濃紺 */
+.todo-btn{display:grid;grid-template-columns:1fr auto;align-items:center;border:0;border-top:3px solid var(--accent);border-bottom:1px solid var(--gray-l);padding:12px 2px;color:var(--black);cursor:pointer;background:none;font:inherit;text-align:left;width:100%;max-width:40em;margin-top:-18px}
+.todo-btn b{font-size:16px}
+.todo-btn span.sub{font-size:13px;color:var(--gray-d);display:block}
+.todo-btn .fail{font-weight:700}
+.todo-btn em{font-style:normal;font-size:24px;color:var(--accent);padding-left:12px}
+.tview{display:grid;gap:14px;min-width:0}
+.tview .tctx{font-size:12.5px;color:var(--gray-d);border-bottom:1px dashed var(--gray-l);padding-bottom:8px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline}
+.back{font:inherit;font-size:13.5px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:none}
+.tview .prose{font-size:15px}
+.tview .snap{color:var(--gray-d);font-size:13px;border-left:3px solid var(--gray-l);padding-left:10px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;background:var(--white);padding:8px 0;border-bottom:1px solid var(--black);z-index:2}
+.jump a{font-size:13px;color:var(--black);text-decoration:none;border:1px solid var(--gray-l);padding:3px 10px;cursor:pointer}
+.jump a small{color:var(--gray-d);margin-left:5px}
+.jump a.od{border-color:var(--red)}
+.tl{font-size:18px;font-weight:700;margin:10px 0 0;padding-bottom:4px;border-bottom:3px solid var(--black);display:flex;justify-content:space-between;align-items:baseline;scroll-margin-top:52px}
+.tl small{font-size:12px;font-weight:400;color:var(--gray-d)}
+.tpj{margin-top:8px}
+.tpj>h3{margin:0;font-size:14px;font-weight:700;color:var(--accent);display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--gray-l);padding:4px 0 3px}
+.tpj>h3 small{font-weight:400;color:var(--gray-d);white-space:nowrap}
+.tpj.etc>h3{color:var(--gray-d)}
+.tk{display:grid;grid-template-columns:30px 1fr;gap:2px 8px;padding:9px 0;border-bottom:1px solid var(--gray-xl);transition:opacity .3s}
+.tk .ck{grid-row:1/3;width:22px;height:22px;border-radius:50%;border:2px solid var(--black);background:var(--white);cursor:pointer;padding:0;margin-top:1px}
+.tk .ck:hover{border-color:var(--accent);border-width:4px}
+.tk .ck:disabled{border-color:var(--gray-l);cursor:default;border-width:2px}
+.tk .ti{font-size:14.5px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+.tk .du{font-size:12.5px;color:var(--gray-d)}
+.tk .du.od{color:var(--red);font-weight:700}
+.tk .du.ac{color:var(--accent);font-weight:700}
+.tk details{grid-column:2;font-size:12.5px;color:var(--gray-d);min-width:0}
+.tk details summary{cursor:pointer;color:var(--gray-d);list-style:none}
+.tk details summary::-webkit-details-marker{display:none}
+.tk details summary::before{content:"メモ ▸"}
+.tk details[open] summary::before{content:"メモ ▾"}
+.tk details .mm{white-space:pre-wrap;overflow-wrap:anywhere;padding:4px 0 2px;line-height:1.6}
+.tk details .zr{overflow-wrap:anywhere;padding-top:2px}
+.tk.done{opacity:.35}
+.tk.done .ck{background:var(--black)}
+.tk.done .ti{text-decoration:line-through}
+.tnone{font-size:13px;border:1px dashed var(--gray-l);padding:10px;color:var(--gray-d)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));width:min(860px,calc(100% - 32px));box-sizing:border-box;background:var(--black);color:var(--white);font-size:13.5px;padding:10px 12px;display:none;justify-content:space-between;align-items:center;gap:12px;z-index:5}
+.toast.on{display:flex}
+.toast.err{border-left:6px solid var(--red)}
+.toast span{min-width:0;overflow-wrap:anywhere}
+.toast button{background:none;border:1px solid var(--white);color:var(--white);font:inherit;font-size:13px;padding:4px 12px;cursor:pointer;white-space:nowrap}
+
 /* スマホ（幅700px以下）：同じ部品を縦に積む。横スクロールなし */
 @media (max-width:700px){
   body{font-size:16px}
@@ -166,16 +212,23 @@ footer{color:var(--gray-d);font-size:12px;border-top:1px solid var(--gray-l);pad
   .ar{grid-template-columns:76px auto 1fr;gap:4px 12px;padding:10px 0}
   .ar .an{grid-column:1/-1;font-size:14px}
   .ar .nx{justify-self:end}
+  .todo-btn{margin-top:-14px}
+  .tk{grid-template-columns:34px 1fr;padding:11px 0}
+  .tk .ck{width:26px;height:26px}
+  .tk .ti{font-size:15.5px}
+  .tk .du,.tk details{font-size:13px}
+  .jump a{font-size:13.5px;padding:5px 10px}
 }
 @media print{
   :root,:root[data-theme=dark]{--white:#FFFFFF;--black:#151617;--gray-d:#5D6064;--gray-l:#B9BBBE;--gray-xl:#ECECED;--accent:#1D2C4C;--red:#C8281E;--on-red:#FFFFFF;color-scheme:light}
-  .theme{display:none}
+  .theme,.toast,.jump{display:none}
 }
 </style>
 </head>
 <body>
 <div class="theme"><div role="group" aria-label="表示の色"><button type="button" data-t="auto">自動</button><button type="button" data-t="light">ライト</button><button type="button" data-t="dark">ダーク</button></div></div>
 <div class="wrap" id="app"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tbtn">取り消す</button></div>
 
 <script>
 /* 描画：status.json（DATA）から全部組み立てる。Node での確認用に renderPage を単独で呼べる形にしてある */
@@ -301,6 +354,10 @@ function renderPage(data, nowMs) {
       (ms.length ? ms.join('・') + '。中身は Google チャットの朝の通知で。' : '急ぐもの・止まっているものはありません。') + '</p>';
   }
 
+  /* ToDo ボタン（2026-12-04）：数は毎時の集計（status.todo.counts）から。todo が無い status では出さない */
+  var td = data.todo;
+  if (td && td.counts) h += todoButton(td.counts);
+
   /* 毎月の業務：すごろく */
   if (monthly.length) {
     var rows = '';
@@ -366,6 +423,372 @@ function renderPage(data, nowMs) {
   return shell(h);
 }
 
+/* ===== ToDo（2026-12-04）=====
+   トップのボタン → #todo の別画面。開いたときにライブの ToDo（GAS の getTodo / ?format=todo）を読み、
+   毎時の集計（status.todo.items）の案件・期限の判定を list+title で重ねる。取れなければ毎時の写しで出す。
+   通信は TODO_API（GAS 版は google.script.run、アプリ版は fetch）に任せる。描画は Node でも呼べる純粋な関数。 */
+var TODO_LISTS = ['とよさか福祉会', '就労センター', 'moveo', '進路', '個人'];
+var TODO_HIDE = ['マイタスク', 'My Tasks'];
+var TODO_FLAG_ORDER = { overdue: 0, implicit_past: 1, soon: 2, implicit: 3, later: 4, nodue: 5 };
+var TODO_API = null;
+
+function todoButton(c) {
+  var od = +c.overdue || 0;
+  var sub = (od ? '<span class="fail">期限切れ ' + od + '</span>' : '期限切れ 0') +
+    '・期限が近い ' + (+c.soon || 0) + '・期限なし ' + (+c.nodue || 0);
+  return '<button type="button" class="todo-btn" data-go="todo"><span><b>ToDo ' + (+c.total || 0) + '件</b>' +
+    '<span class="sub">' + sub + '</span></span><em aria-hidden="true">›</em></button>';
+}
+
+function todayNum(nowMs) { return Math.floor((nowMs + 9 * 3600000) / 86400000); }   /* JST の日の通し番号 */
+function dayNum(iso) { var p = parts(iso); return p ? Math.round(Date.UTC(p.y, p.m - 1, p.d) / 86400000) : null; }
+function mdw(iso) { var p = parts(iso); return p ? p.m + '/' + p.d + '（' + WD[weekday(p.y, p.m, p.d)] + '）' : ''; }
+
+function todoListRank(name) {
+  for (var i = 0; i < TODO_LISTS.length; i++) if (String(name || '').indexOf(TODO_LISTS[i]) >= 0) return i;
+  return TODO_LISTS.length;
+}
+
+/* 期限だけで印を決める（集計後に増えた ToDo・日付が変わったときの簡易判定） */
+function todoFlagByDue(due, nowMs) {
+  var dn = dayNum(due);
+  if (dn == null) return { flag: 'nodue', flag_text: '期限なし' };
+  var tn = todayNum(nowMs), diff = dn - tn;
+  if (diff < 0) return { flag: 'overdue', flag_text: '期限切れ（' + md(due) + '）' };
+  var wd = (tn + 4) % 7;                    /* 1970-01-01 は木曜 */
+  var lim = wd === 1 ? 6 : 3;               /* 月曜は今週日曜までを「近い」に入れる */
+  var rest = diff === 0 ? '・今日' : '・あと' + diff + '日';
+  if (diff <= lim) return { flag: 'soon', flag_text: mdw(due) + 'まで' + rest };
+  return { flag: 'later', flag_text: mdw(due) + 'まで' + (diff <= 7 ? rest : '') };
+}
+
+/* 案件と表示用の件名の簡易判定：メモの「案件：」→ 件名の頭の「Y：」→ その他 */
+function todoSimple(t, nowMs) {
+  var title = String(t.title || ''), notes = String(t.notes || '');
+  var anken = 'その他', short = title;
+  var m = /^[ \t]*案件[:：][ \t]*(\S.*?)[ \t]*$/m.exec(notes);
+  var h = /^\s*(?:【[^】]{1,12}】\s*)?([^:：【】\n]{1,25}?)\s*[:：]\s*(\S[\s\S]*)$/.exec(title);
+  if (h && /\d$/.test(h[1]) && /^\d/.test(h[2])) h = null;   /* 「10:00」のような時刻は案件名にしない */
+  if (h) short = h[2];
+  if (m) anken = m[1];
+  else if (h) anken = h[1];
+  var f = todoFlagByDue(t.due, nowMs);
+  return { anken: anken, short: short, flag: f.flag, flag_text: f.flag_text };
+}
+
+/* ライブの一覧に毎時の集計を重ねる。tasks が null なら毎時の写し（items）だけで作る */
+function todoMerge(tasks, todo, nowMs) {
+  var items = (todo && todo.items) || [];
+  var genSameDay = todo && todo.generated_at && dayNum(todo.generated_at) === todayNum(nowMs);
+  var pool = {};
+  items.forEach(function (it) { var k = it.list + '\u0000' + it.title; (pool[k] = pool[k] || []).push(it); });
+  var src = tasks || items.map(function (it) { return { id: null, list_id: null, list: it.list, title: it.title, due: it.due, notes: it.notes }; });
+  var out = [];
+  src.forEach(function (t, i) {
+    if (TODO_HIDE.indexOf(String(t.list || '').trim()) >= 0) return;
+    var q = pool[t.list + '\u0000' + t.title];
+    var it = q && q.length ? q.shift() : null;
+    var s = todoSimple(t, nowMs);
+    var r = { id: t.id || null, list_id: t.list_id || null, list: t.list || '', title: t.title || '', due: t.due || null,
+              notes: t.notes || null, zairyo: null, hint_due: null, order: i };
+    if (it) {
+      r.anken = it.anken || s.anken;
+      r.short = it.short || s.short;
+      r.zairyo = it.zairyo || null;
+      r.hint_due = it.hint_due || null;
+      /* 期限が変わった・日付が変わったときは、期限のあるものだけ今の日付で判定し直す */
+      var sameDue = (it.due || null) === (t.due || null);
+      if (it.flag && sameDue && (genSameDay || !t.due)) { r.flag = it.flag; r.flag_text = it.flag_text || s.flag_text; }
+      else { r.flag = s.flag; r.flag_text = s.flag_text; }
+    } else {
+      r.anken = s.anken; r.short = s.short; r.flag = s.flag; r.flag_text = s.flag_text;
+    }
+    out.push(r);
+  });
+  return out;
+}
+
+function todoSortKey(r) {
+  if (r.due) return dayNum(r.due);
+  if ((r.flag === 'implicit' || r.flag === 'implicit_past') && r.hint_due) return dayNum(r.hint_due);
+  return Infinity;
+}
+
+/* 描画。st = { mode: 'live'|'snap'|'loading'|'none', tasks, lists, fetched_at, err, pending:{id:1}, completed:{id:1} } */
+function renderTodoView(status, st, nowMs) {
+  var todo = status && status.todo;
+  var live = st.mode === 'live';
+  var rows = st.mode === 'none' ? [] : todoMerge(live ? (st.tasks || []) : null, todo, nowMs);
+  var pend = st.pending || {}, comp = st.completed || {};
+  var stamp = live ? st.fetched_at : (todo && todo.generated_at);
+  var h = '<div class="tview">';
+  h += '<div class="tctx"><button type="button" class="back" data-go="top">‹ 実施状況へ戻る</button>' +
+    (stamp ? '<span>更新 ' + fmtStamp(stamp) + '</span>' : '') + '</div>';
+  h += '<header><h1>ToDo</h1></header>';
+
+  if (st.mode === 'loading' && !(todo && todo.items)) return h + '<div class="note">読み込み中…</div></div>';
+  if (st.mode === 'loading') h += '<div class="snap">読み込み中…。いまは毎時の集計の時点の一覧です（済にするのは読み込み後）。</div>';
+  else if (st.mode === 'snap') h += '<div class="snap">ToDo を読みに行けなかったため、毎時の集計の時点の一覧です' +
+    (todo && todo.generated_at ? '（' + fmtStamp(todo.generated_at) + '）' : '') + '。この表示では済にできません。</div>';
+  if (st.mode === 'none') {
+    h += '<div class="stale">ToDo を読みに行けませんでした' + (st.err ? '（' + esc(st.err) + '）' : '') + '。電波のよい所で開き直してください。</div></div>';
+    return h;
+  }
+
+  /* リストごと → 案件ごと */
+  var names = [];
+  (live && st.lists ? st.lists.map(function (l) { return l.title; }) : []).concat(rows.map(function (r) { return r.list; }))
+    .forEach(function (n) { if (TODO_HIDE.indexOf(String(n).trim()) < 0 && names.indexOf(n) < 0) names.push(n); });
+  if (!live) TODO_LISTS.forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
+  names = names.map(function (n, i) { return { n: n, i: i }; })
+    .sort(function (a, b) { return (todoListRank(a.n) - todoListRank(b.n)) || (a.i - b.i); })
+    .map(function (x) { return x.n; });
+
+  var tn = todayNum(nowMs);
+  var odN = 0, wkN = 0, odLists = {};
+  rows.forEach(function (r) {
+    if (r.flag === 'overdue') { odN++; odLists[r.list] = (odLists[r.list] || 0) + 1; }
+    if (r.flag === 'soon') wkN++;
+  });
+  var t = rows.length + '件。';
+  if (odN) {
+    var ol = Object.keys(odLists);
+    var where = ol.length === 1 ? (odN === 1 ? ol[0] : (odN === 2 ? 'どちらも ' : 'すべて ') + ol[0])
+      : ol.map(function (l) { return l + ' ' + odLists[l]; }).join('・');
+    t += '<span class="fail">期限切れ ' + odN + '件</span>（' + esc(where) + '）。';
+  } else t += '期限切れはありません。';
+  t += '期限が近いもの（3日以内）は ' + wkN + '件。';
+  h += '<p class="prose">' + t + '</p>';
+
+  var groups = [], empty = [];
+  names.forEach(function (n, li) {
+    var rs = rows.filter(function (r) { return r.list === n; });
+    if (!rs.length) { empty.push(n); return; }
+    var pj = {}, order = [];
+    rs.forEach(function (r) { if (!pj[r.anken]) { pj[r.anken] = []; order.push(r.anken); } pj[r.anken].push(r); });
+    var pjs = order.map(function (a, i) {
+      var list = pj[a].slice().sort(function (x, y) {
+        return (TODO_FLAG_ORDER[x.flag] - TODO_FLAG_ORDER[y.flag]) || (todoSortKey(x) - todoSortKey(y) || 0) || (x.order - y.order);
+      });
+      var key = Math.min.apply(null, list.map(todoSortKey));
+      return { a: a, list: list, key: key, i: i, etc: a === 'その他' };
+    }).sort(function (x, y) {
+      if (x.etc !== y.etc) return x.etc ? 1 : -1;
+      return ((x.key - y.key) || 0) || (x.i - y.i);
+    });
+    groups.push({ n: n, id: 'L' + (li + 1), rows: rs, pjs: pjs, od: rs.some(function (r) { return r.flag === 'overdue'; }) });
+  });
+
+  if (groups.length) {
+    h += '<nav class="jump" aria-label="リストへ移る">' + groups.map(function (g) {
+      return '<a href="#" data-jump="' + g.id + '"' + (g.od ? ' class="od"' : '') + '>' + esc(g.n) + '<small>' + g.rows.length + '</small></a>';
+    }).join('') + '</nav>';
+  }
+
+  groups.forEach(function (g) {
+    h += '<section id="' + g.id + '"><div class="tl">' + esc(g.n) + ' <small>' + g.rows.length + '件</small></div>';
+    g.pjs.forEach(function (p) {
+      h += '<div class="tpj' + (p.etc ? ' etc' : '') + '"><h3>' + esc(p.a) + ' <small>' + p.list.length + '件</small></h3>';
+      p.list.forEach(function (r) {
+        var dc = (r.flag === 'overdue' || r.flag === 'implicit_past') ? ' od' : ((r.flag === 'soon' || r.flag === 'implicit') ? ' ac' : '');
+        var done = r.id && (pend[r.id] || comp[r.id]);
+        var can = live && r.id && r.list_id && !comp[r.id];
+        var memo = '';
+        if (r.notes || r.zairyo) {
+          memo = '<details><summary></summary>' + (r.notes ? '<div class="mm">' + esc(r.notes) + '</div>' : '') +
+            (r.zairyo ? '<div class="zr">材料：' + esc(r.zairyo) + '</div>' : '') + '</details>';
+        }
+        h += '<div class="tk' + (done ? ' done' : '') + '"' + (r.id ? ' data-id="' + esc(r.id) + '"' : '') + '>' +
+          '<button type="button" class="ck"' + (can ? ' title="済にする" aria-label="済にする：' + esc(r.short) + '"' : ' disabled title="ここでは済にできません"') + '></button>' +
+          '<div class="ti">' + esc(r.short) + '</div><div class="du' + dc + '">' + esc(r.flag_text || '') + '</div>' + memo + '</div>';
+      });
+      h += '</div>';
+    });
+    h += '</section>';
+  });
+  if (!rows.length) h += '<div class="tnone">ToDo はありません。</div>';
+  else empty.forEach(function (n) { h += '<div class="tnone">' + esc(n) + '：ToDo はありません</div>'; });
+  h += '</div>';
+  return h;
+}
+
+/* ===== 画面の切り替えと「済」の動き（ブラウザだけ） ===== */
+var JISSHI = { status: null, note: '' };
+var TODO = { mode: 'loading', tasks: null, lists: null, fetched_at: null, err: '', pending: {}, inflight: {}, completed: {},
+             loadingNow: false, fromTop: false, last: null, toastTimer: null, seq: 0 };
+
+function todoBusy() { return Object.keys(TODO.pending).length > 0 || Object.keys(TODO.inflight).length > 0; }
+function isTodoView() { return typeof location !== 'undefined' && location.hash === '#todo'; }
+
+function jisshiShow(opts) {
+  if (typeof document === 'undefined') return;
+  opts = opts || {};
+  var el = document.getElementById('app');
+  try {
+    if (isTodoView()) {
+      if (opts.enter || (opts.refresh && !todoBusy())) {
+        if (!todoBusy()) todoLoad();
+      }
+      el.innerHTML = renderTodoView(JISSHI.status, TODO, Date.now());
+    } else {
+      el.innerHTML = (JISSHI.note ? '<div class="stale">' + esc(JISSHI.note) + '</div>' : '') + renderPage(JISSHI.status, Date.now());
+    }
+  } catch (err) {
+    el.innerHTML = '<header><h1>業務の実施状況</h1></header><div class="stale">表示中にエラーが起きました：' + esc(err && err.message) + '</div>';
+  }
+}
+
+function todoRedraw() { if (isTodoView()) jisshiShow({}); }
+
+function todoLoad() {
+  if (TODO.loadingNow) return;
+  var hasSnap = JISSHI.status && JISSHI.status.todo && JISSHI.status.todo.items;
+  if (TODO.mode !== 'live') TODO.mode = 'loading';
+  if (!TODO_API) { TODO.mode = hasSnap ? 'snap' : 'none'; TODO.err = '通信の手段がない'; return; }
+  TODO.loadingNow = true;
+  var seq = ++TODO.seq;
+  TODO_API.todo(function (j) {
+    TODO.loadingNow = false;
+    if (seq !== TODO.seq) return;
+    if (j && j.ok) {
+      TODO.mode = 'live'; TODO.tasks = j.tasks || []; TODO.lists = j.lists || null; TODO.fetched_at = j.fetched_at; TODO.err = '';
+      TODO.completed = {};
+    } else {
+      TODO.err = (j && j.error) || '不明';
+      if (TODO.mode !== 'live') TODO.mode = hasSnap ? 'snap' : 'none';
+    }
+    if (!todoBusy()) todoRedraw();
+  }, function (e) {
+    TODO.loadingNow = false;
+    if (seq !== TODO.seq) return;
+    TODO.err = String((e && e.message) || e || '通信できない');
+    if (TODO.mode !== 'live') TODO.mode = hasSnap ? 'snap' : 'none';
+    if (!todoBusy()) todoRedraw();
+  });
+}
+
+function todoFind(id) {
+  var ts = TODO.tasks || [];
+  for (var i = 0; i < ts.length; i++) if (ts[i].id === id) return ts[i];
+  return null;
+}
+function todoRow(id) {
+  var rs = document.querySelectorAll('.tk[data-id]');
+  for (var i = 0; i < rs.length; i++) if (rs[i].getAttribute('data-id') === id) return rs[i];
+  return null;
+}
+function todoMark(id, on) {
+  var r = todoRow(id);
+  if (r) r.classList[on ? 'add' : 'remove']('done');
+}
+function todoToast(msg, kind) {
+  var t = document.getElementById('toast'), m = document.getElementById('tmsg'), b = document.getElementById('tbtn');
+  if (!t) return;
+  m.textContent = msg;
+  t.classList.toggle('err', kind === 'err');
+  b.textContent = kind === 'err' ? '閉じる' : '取り消す';
+  b.setAttribute('data-kind', kind || 'undo');
+  t.classList.add('on');
+  clearTimeout(TODO.toastTimer);
+  TODO.toastTimer = setTimeout(function () { t.classList.remove('on'); if (kind !== 'err') TODO.last = null; }, kind === 'err' ? 10000 : 5000);
+}
+function todoToastOff() {
+  var t = document.getElementById('toast');
+  if (t) t.classList.remove('on');
+  clearTimeout(TODO.toastTimer);
+  TODO.last = null;
+}
+function todoShort(id) {
+  var t = todoFind(id);
+  var s = t ? todoSimple(t, Date.now()).short : '';
+  return s.length > 18 ? s.slice(0, 18) + '…' : s;
+}
+
+function todoPress(id) {
+  if (TODO.inflight[id] || TODO.completed[id]) return;
+  if (TODO.pending[id]) return todoUndo(id);
+  todoMark(id, true);
+  TODO.pending[id] = setTimeout(function () { todoFire(id); }, 5000);
+  TODO.last = id;
+  todoToast('済にしました：' + todoShort(id), 'undo');
+}
+function todoUndo(id) {
+  if (!TODO.pending[id]) return;
+  clearTimeout(TODO.pending[id]);
+  delete TODO.pending[id];
+  todoMark(id, false);
+  if (TODO.last === id) todoToastOff();
+}
+function todoFire(id) {
+  if (!TODO.pending[id]) return;
+  clearTimeout(TODO.pending[id]);
+  delete TODO.pending[id];
+  if (TODO.last === id) todoToastOff();
+  var t = todoFind(id);
+  if (!t || !TODO_API) { todoMark(id, false); return todoToast('済にできませんでした（この ToDo が見つからない）', 'err'); }
+  TODO.inflight[id] = 1;
+  TODO_API.complete(t.list_id, id, function (j) {
+    delete TODO.inflight[id];
+    if (j && j.ok) {
+      TODO.completed[id] = 1;
+      var r = todoRow(id);
+      if (r) { r.classList.add('done'); var b = r.querySelector('.ck'); if (b) b.disabled = true; }
+    } else {
+      todoMark(id, false);
+      todoToast('「' + todoShort(id) + '」を済にできませんでした（' + ((j && j.error) || '不明') + '）。もう一度押してください。', 'err');
+    }
+  }, function (e) {
+    delete TODO.inflight[id];
+    todoMark(id, false);
+    todoToast('「' + todoShort(id) + '」を済にできませんでした（' + String((e && e.message) || e || '通信できない') + '）。もう一度押してください。', 'err');
+  });
+}
+/* 画面を閉じるときは、待っている「済」をすぐ送る */
+function todoFlush() { Object.keys(TODO.pending).forEach(todoFire); }
+
+(function () {
+  if (typeof document === 'undefined') return;
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest ? ev.target.closest('[data-go],[data-jump],.tk .ck,#tbtn') : null;
+    if (!a) return;
+    if (a.id === 'tbtn') {
+      if (a.getAttribute('data-kind') === 'err') todoToastOff();
+      else if (TODO.last) todoUndo(TODO.last);
+      return;
+    }
+    if (a.classList.contains('ck')) {
+      var row = a.closest('.tk');
+      if (row && row.getAttribute('data-id') && !a.disabled) todoPress(row.getAttribute('data-id'));
+      return;
+    }
+    var j = a.getAttribute('data-jump');
+    if (j) {
+      ev.preventDefault();
+      var s = document.getElementById(j);
+      if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    var go = a.getAttribute('data-go');
+    ev.preventDefault();
+    if (go === 'todo') {
+      TODO.fromTop = true;
+      location.hash = 'todo';         /* hashchange で描く */
+    } else if (TODO.fromTop) {
+      TODO.fromTop = false;
+      history.back();
+    } else {
+      history.replaceState(null, '', location.pathname + location.search);
+      jisshiShow({});
+    }
+  });
+  window.addEventListener('hashchange', function () {
+    if (!isTodoView()) TODO.fromTop = false;
+    jisshiShow({ enter: isTodoView() });
+    window.scrollTo(0, 0);
+  });
+  window.addEventListener('pagehide', todoFlush);
+})();
+
 /* 色の切り替えボタン */
 (function () {
   if (typeof document === 'undefined') return;
@@ -397,12 +820,26 @@ function renderPage(data, nowMs) {
   var m = /[#&]k=([0-9a-f]{20,})/.exec(location.hash);
   if (m) { set(KEY_NAME, m[1]); history.replaceState(null, '', location.pathname); }
 
-  function draw(data, note) {
-    try {
-      el.innerHTML = (note ? '<div class="stale">' + esc(note) + '</div>' : '') + renderPage(data, Date.now());
-    } catch (err) {
-      el.innerHTML = '<header><h1>業務の実施状況</h1></header><div class="stale">表示中にエラーが起きました：' + esc(err && err.message) + '</div>';
+  // ToDo ページ（2026-12-04）：GAS の ?format=todo / ?format=complete を呼ぶ
+  function callApi(q, ok, ng, keep) {
+    var o = { credentials: 'omit', cache: 'no-store' };
+    if (keep) o.keepalive = true;
+    fetch(API + '?' + q + '&k=' + encodeURIComponent(get(KEY_NAME)), o)
+      .then(function (r) { return r.json(); })
+      .then(ok, ng);
+  }
+  TODO_API = {
+    todo: function (ok, ng) { callApi('format=todo', ok, ng, false); },
+    complete: function (listId, id, ok, ng) {
+      callApi('format=complete&list_id=' + encodeURIComponent(listId) + '&id=' + encodeURIComponent(id), ok, ng, true);
     }
+  };
+
+  // 描画は page.html の jisshiShow に任せる（#todo なら ToDo 画面、それ以外はトップ）
+  function draw(data, note, fresh) {
+    JISSHI.status = data;
+    JISSHI.note = note || '';
+    jisshiShow(fresh ? { refresh: true } : {});
   }
 
   function keyForm(msg) {
@@ -430,10 +867,10 @@ function renderPage(data, nowMs) {
       .then(function (j) {
         if (!j || j.ok === false) { del(KEY_NAME); return keyForm('鍵が違うようです。もう一度入れてください。'); }
         set(CACHE_NAME, JSON.stringify(j.status));
-        draw(j.status, '');
+        draw(j.status, '', true);
       })
       .catch(function () {
-        if (cached) { try { return draw(JSON.parse(cached), '通信できないため、前回の表示です'); } catch (e) {} }
+        if (cached) { try { return draw(JSON.parse(cached), '通信できないため、前回の表示です', true); } catch (e) {} }
         el.innerHTML = '<header><h1>業務の実施状況</h1></header><div class="stale">通信できませんでした。電波のよい所で開き直してください。</div>';
       });
   }
