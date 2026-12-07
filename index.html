@@ -212,6 +212,15 @@ footer{color:var(--gray-d);font-size:12px;border-top:1px solid var(--gray-l);pad
 .hme i{width:14px;height:14px;border-radius:50%;border:4px solid var(--accent);box-sizing:border-box;margin-top:5px}
 .hme div{min-width:0;overflow-wrap:anywhere}
 .hme small{display:block;color:var(--gray-d);font-size:12.5px}
+.hme.sent>div{color:var(--gray-d)}
+.hme.sent i{border-color:var(--gray-l)}
+.hbtn{display:flex;flex-wrap:wrap;gap:8px;padding-top:7px}
+.hbtn button{font:inherit;font-size:13px;border:1px solid var(--black);background:none;color:var(--black);padding:6px 12px;cursor:pointer;text-align:left}
+.hbtn button.go{background:var(--accent);border-color:var(--accent);color:var(--white);font-weight:700}
+.hbtn button:disabled{opacity:.5;cursor:default}
+.hrep{display:grid;gap:4px;padding-top:8px}
+.hrep label{font-size:13px;font-weight:700}
+.hrep textarea{font:inherit;font-size:16px;width:100%;box-sizing:border-box;min-height:76px;padding:8px;border:1px solid var(--gray-d);background:var(--white);color:var(--black)}
 .hc{border-top:1px solid var(--black);padding:12px 0 14px;display:grid;gap:6px;min-width:0}
 .hc h3{margin:0;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
 .hmeta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--gray-d);align-items:center}
@@ -259,7 +268,7 @@ footer{color:var(--gray-d);font-size:12px;border-top:1px solid var(--gray-l);pad
 }
 @media print{
   :root,:root[data-theme=dark]{--white:#FFFFFF;--black:#151617;--gray-d:#5D6064;--gray-l:#B9BBBE;--gray-xl:#ECECED;--accent:#1D2C4C;--red:#C8281E;--on-red:#FFFFFF;color-scheme:light}
-  .theme,.toast,.jump,.hseg,.hask{display:none}
+  .theme,.toast,.jump,.hseg,.hask,.hbtn,.hrep{display:none}
 }
 </style>
 </head>
@@ -670,7 +679,63 @@ function renderTodoView(status, st, nowMs) {
 /* ===== 引き継ぎ（2026-12-07）=====
    #hikitsugi の別画面。材料は毎時の集計と申し送りのたびに更新される status.hikitsugi だけ（通信しない）。
    開いた「くわしく見る」は HK.open に覚え、アプリに戻って描き直しても閉じない。 */
-var HK = { view: 'anken', src: 'all', open: {} };
+var HK = { view: 'anken', src: 'all', open: {}, rep: null, draft: {}, busy: false, err: '', sent: {} };   /* rep = { id, kind }：開いている返事の欄 */
+
+/* 返事の状態：PC が受け取った分（集計）→ GAS が預かっている分 → この画面で今送った分 */
+function hkReplyOf(status, m) {
+  if (m.reply) return { kind: m.reply.kind, at: m.reply.at, pc: true };
+  var r = ((status && status.replies) || []).filter(function (x) { return x.id === m.id && x.at > m.at; }).pop() || HK.sent[m.id];
+  return r && r.at > m.at ? { kind: r.kind, at: r.at, pc: false } : null;
+}
+function hkMe(status, m) {
+  var r = hkReplyOf(status, m), open = HK.rep && HK.rep.id === m.id, b = '';
+  if (open) {
+    var fin = HK.rep.kind === '済んだ';
+    b = '<div class="hrep"><label for="hkt">' + (fin ? '「済んだ」と送ります。伝えることがあれば書いてください（空でもよい）' : '返事') + '</label>' +
+      '<textarea id="hkt" maxlength="500">' + esc(HK.draft[m.id] || '') + '</textarea>' +
+      '<small>PC と Duet に届きます。利用者の名前や支援の内容は書かないでください。</small>' +
+      (HK.err ? '<span class="fail">' + esc(HK.err) + '</span>' : '') + '</div>' +
+      '<div class="hbtn"><button type="button" class="go" data-hkact="send"' + (HK.busy ? ' disabled' : '') + '>' + (HK.busy ? '送っています…' : '送る') + '</button>' +
+      '<button type="button" data-hkact="close"' + (HK.busy ? ' disabled' : '') + '>やめる</button></div>';
+  } else {
+    b = (r ? '<small><b>' + (r.kind === '済んだ' ? '「済んだ」と送信' : '返事を送信') + '　' + hkTime(r.at) + '</b>　' + (r.pc ? 'PCが受け取り済み・反映待ち' : 'PCの受け取り待ち') + '</small>' : '') +
+      '<div class="hbtn">' + (r ? '' : '<button type="button" data-hkact="done" data-id="' + esc(m.id) + '">済んだ</button>') +
+      '<button type="button" data-hkact="reply" data-id="' + esc(m.id) + '">' + (r ? '追加で返事する' : '返事を書く') + '</button>' +
+      '<button type="button" data-ask="' + esc('「' + m.anken + '」の「' + m.text + '」（' + hkTime(m.at) + ' ' + hkFrom(m) + '）への返事：') + '">文をコピー</button></div>';
+  }
+  return '<div class="hme' + (r ? ' sent' : '') + '"><i aria-hidden="true"></i><div>' + esc(m.text) +
+    '<small>' + esc(m.anken) + '　' + hkFrom(m) + ' ' + hkTime(m.at) + '</small>' + b + '</div></div>';
+}
+function hkAct(a) {
+  var act = a.getAttribute('data-hkact'), id = a.getAttribute('data-id');
+  if (HK.busy) return;
+  HK.err = '';
+  if (act === 'done' || act === 'reply') {
+    HK.rep = { id: id, kind: act === 'done' ? '済んだ' : '返事' };
+    jisshiShow({ force: true });
+    var t = document.getElementById('hkt');
+    if (t && act === 'reply') t.focus();
+    return;
+  }
+  if (act === 'close') { HK.rep = null; return jisshiShow({ force: true }); }
+  if (act !== 'send' || !HK.rep) return;
+  var rep = HK.rep, body = (HK.draft[rep.id] || '').trim();
+  function ng(e) {
+    HK.busy = false;
+    HK.err = '送れませんでした（' + String((e && (e.error || e.message)) || e || '通信できない') + '）。書いた文は残っています。';
+    jisshiShow({ force: true });
+  }
+  if (rep.kind === '返事' && !body) { HK.err = '返事を書いてから送ってください。'; return jisshiShow({ force: true }); }
+  if (!TODO_API || !TODO_API.reply) return ng('通信の手段がない');
+  HK.busy = true;
+  jisshiShow({ force: true });
+  TODO_API.reply(rep.id, rep.kind, body, function (j) {
+    if (!j || !j.ok) return ng(j);
+    HK.busy = false; HK.rep = null; delete HK.draft[rep.id];
+    HK.sent[rep.id] = { kind: rep.kind, at: j.at };
+    jisshiShow({ force: true });
+  }, ng);
+}
 var HK_LABEL = [['done', 'やったこと'], ['decided', '決まったこと'], ['todo', 'やること'], ['left', '残ったこと']];
 
 function hkFrom(x) { return x.src === 'PC' ? 'PCから' : 'Duetから'; }
@@ -678,7 +743,7 @@ function hkTime(iso) { var p = parts(iso); return p ? p.m + '/' + p.d + ' ' + p.
 function hkButton(hk) {
   var c = hk.counts || {}, miss = (hk.slots || []).filter(function (s) { return s.state === 'missing'; });
   return '<button type="button" class="todo-btn" data-go="hikitsugi"><span><b>引き継ぎ ' + (+c.anken || 0) + '案件</b>' +
-    '<span class="sub">あなたの確認・作業待ち ' + (+c.me || 0) + '・今日届いた ' + (+c.today || 0) +
+    '<span class="sub">あなたの確認・作業待ち ' + (hk.me || []).filter(function (m) { return !hkReplyOf(JISSHI.status, m); }).length + '・今日届いた ' + (+c.today || 0) +
     miss.map(function (s) { return '・<span class="fail">' + esc(s.time) + ' の定時の分が届いていない</span>'; }).join('') +
     '</span></span><em aria-hidden="true">›</em></button>';
 }
@@ -727,12 +792,12 @@ function renderHikitsugi(status, nowMs) {
       (s.at ? '（' + hkTime(s.at).split(' ')[1] + '）' : '') + '</b></span>';
   }).join('') + '</div>';
 
-  var me = hk.me || [];
-  h += '<section><div class="tl">あなたの確認・作業待ち <small>' + me.length + '件</small></div>' +
-    (me.length ? '<div class="mtnote">済んだら Duet か PC に伝えてください。次の引き継ぎで消えます。</div>' : '<div class="mtnote">ありません。</div>') +
-    me.map(function (m) {
-      return '<div class="hme"><i aria-hidden="true"></i><div>' + esc(m.text) + '<small>' + esc(m.anken) + '　' + hkFrom(m) + ' ' + hkTime(m.at) + '</small></div></div>';
-    }).join('') + '</section>';
+  var me = (hk.me || []).map(function (m, i) { return { m: m, i: i, s: hkReplyOf(status, m) ? 1 : 0 }; });
+  var rest = me.filter(function (x) { return !x.s; }).length;
+  me = me.sort(function (a, b) { return (a.s - b.s) || (a.i - b.i); }).map(function (x) { return x.m; });   /* 返事済みは下へ */
+  h += '<section><div class="tl">あなたの確認・作業待ち <small>' + rest + '件' + (me.length > rest ? '・返事済み ' + (me.length - rest) + '件' : '') + '</small></div>' +
+    (me.length ? '<div class="mtnote">ここから返事を送れます。PC が反映して次の引き継ぎを書くと消えます。</div>' : '<div class="mtnote">ありません。</div>') +
+    me.map(function (m) { return hkMe(status, m); }).join('') + '</section>';
 
   function seg(k, v, l) { return '<button type="button" data-hk' + k + '="' + v + '" aria-pressed="' + (HK[k] === v) + '">' + l + '</button>'; }
   h += '<div class="hseg"><div>' + seg('view', 'anken', '案件ごと') + seg('view', 'time', '届いた順') + '</div><div>' +
@@ -781,6 +846,8 @@ function jisshiShow(opts) {
       }
       el.innerHTML = renderTodoView(JISSHI.status, TODO, Date.now());
     } else if (isHkView()) {
+      /* 返事を書いている途中は、裏の更新で描き直さない */
+      if (!opts.force && (HK.busy || (document.activeElement && document.activeElement.id === 'hkt'))) return;
       el.innerHTML = (JISSHI.note ? '<div class="stale">' + esc(JISSHI.note) + '</div>' : '') + renderHikitsugi(JISSHI.status, Date.now());
     } else {
       el.innerHTML = (JISSHI.note ? '<div class="stale">' + esc(JISSHI.note) + '</div>' : '') + renderPage(JISSHI.status, Date.now());
@@ -901,7 +968,7 @@ function todoFlush() { Object.keys(TODO.pending).forEach(todoFire); }
 (function () {
   if (typeof document === 'undefined') return;
   document.addEventListener('click', function (ev) {
-    var a = ev.target.closest ? ev.target.closest('[data-go],[data-jump],.tk .ck,#tbtn,[data-hkview],[data-hksrc],[data-ask]') : null;
+    var a = ev.target.closest ? ev.target.closest('[data-go],[data-jump],.tk .ck,#tbtn,[data-hkview],[data-hksrc],[data-ask],[data-hkact]') : null;
     if (!a) return;
     if (a.id === 'tbtn') {
       if (a.getAttribute('data-kind') === 'err') todoToastOff();
@@ -909,6 +976,7 @@ function todoFlush() { Object.keys(TODO.pending).forEach(todoFire); }
       return;
     }
     if (a.hasAttribute('data-ask')) return hkCopy(a);
+    if (a.hasAttribute('data-hkact')) return hkAct(a);
     if (a.hasAttribute('data-hkview') || a.hasAttribute('data-hksrc')) {
       if (a.hasAttribute('data-hkview')) HK.view = a.getAttribute('data-hkview'); else HK.src = a.getAttribute('data-hksrc');
       return jisshiShow({});
@@ -944,6 +1012,7 @@ function todoFlush() { Object.keys(TODO.pending).forEach(todoFire); }
     window.scrollTo(0, 0);
   });
   window.addEventListener('pagehide', todoFlush);
+  document.addEventListener('input', function (ev) { if (ev.target.id === 'hkt' && HK.rep) HK.draft[HK.rep.id] = ev.target.value; });
   document.addEventListener('toggle', function (ev) {
     var k = ev.target.getAttribute && ev.target.getAttribute('data-hk');
     if (k) { if (ev.target.open) HK.open[k] = 1; else delete HK.open[k]; }
@@ -993,6 +1062,13 @@ function todoFlush() { Object.keys(TODO.pending).forEach(todoFire); }
     todo: function (ok, ng) { callApi('format=todo', ok, ng, false); },
     complete: function (listId, id, ok, ng) {
       callApi('format=complete&list_id=' + encodeURIComponent(listId) + '&id=' + encodeURIComponent(id), ok, ng, true);
+    },
+    // 引き継ぎページの返事（2026-12-07）。本文を URL に載せないよう POST（text/plain なら事前確認なしで送れる）
+    reply: function (id, kind, body, ok, ng) {
+      fetch(API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                   body: JSON.stringify({ action: 'reply', k: get(KEY_NAME), id: id, kind: kind, body: body }) })
+        .then(function (r) { return r.json(); })
+        .then(ok, ng);
     }
   };
 
