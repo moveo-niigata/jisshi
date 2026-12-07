@@ -199,6 +199,36 @@ footer{color:var(--gray-d);font-size:12px;border-top:1px solid var(--gray-l);pad
 .toast span{min-width:0;overflow-wrap:anywhere}
 .toast button{background:none;border:1px solid var(--white);color:var(--white);font:inherit;font-size:13px;padding:4px 12px;cursor:pointer;white-space:nowrap}
 
+/* 引き継ぎ（2026-12-07）：トップのボタン＋別画面。案件ごと・届いた順。赤は「定時の分が届いていない」だけ */
+.todo-btn+.todo-btn{margin-top:-37px}
+.hslots{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13px}
+.hslots b{color:var(--accent)}
+.hslots b.fail{color:var(--red)}
+.hseg{display:flex;flex-wrap:wrap;gap:8px 16px;position:sticky;top:0;background:var(--white);padding:8px 0;z-index:2}
+.hseg div{display:flex;border:1px solid var(--gray-l)}
+.hseg button{font:inherit;font-size:13px;background:none;border:0;color:var(--gray-d);padding:5px 11px;cursor:pointer}
+.hseg button[aria-pressed=true]{background:var(--black);color:var(--white);font-weight:700}
+.hme{display:grid;grid-template-columns:22px 1fr;padding:9px 0;border-bottom:1px solid var(--gray-xl)}
+.hme i{width:14px;height:14px;border-radius:50%;border:4px solid var(--accent);box-sizing:border-box;margin-top:5px}
+.hme div{min-width:0;overflow-wrap:anywhere}
+.hme small{display:block;color:var(--gray-d);font-size:12.5px}
+.hc{border-top:1px solid var(--black);padding:12px 0 14px;display:grid;gap:6px;min-width:0}
+.hc h3{margin:0;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.hmeta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--gray-d);align-items:center}
+.hsrc{font-weight:700;font-size:12px;padding:1px 8px;border:1px solid var(--accent);color:var(--accent)}
+.hsrc.pc{background:var(--accent);color:var(--white)}
+.hyo{font-size:15px;margin:0;overflow-wrap:anywhere}
+.hnx{font-size:13.5px;margin:0;overflow-wrap:anywhere}
+.hnx b{color:var(--accent);margin-right:.8em}
+.hc details{font-size:13.5px;min-width:0}
+.hc summary{cursor:pointer;color:var(--gray-d);padding:4px 0;overflow-wrap:anywhere}
+.hkv{display:grid;grid-template-columns:7.5em 1fr;border-top:1px solid var(--gray-xl)}
+.hkv>*{padding:7px 0;border-bottom:1px solid var(--gray-xl);overflow-wrap:anywhere;min-width:0}
+.hkv b{font-size:12.5px;color:var(--gray-d)}
+.hkv ul{margin:0;padding-left:1.1em}
+.hold{border-left:2px solid var(--gray-l);padding-left:10px;margin:8px 0}
+.hask{font:inherit;font-size:13px;border:1px solid var(--black);background:none;color:var(--black);padding:6px 12px;cursor:pointer;justify-self:start;text-align:left}
+
 /* スマホ（幅700px以下）：同じ部品を縦に積む。横スクロールなし */
 @media (max-width:700px){
   body{font-size:16px}
@@ -221,10 +251,15 @@ footer{color:var(--gray-d);font-size:12px;border-top:1px solid var(--gray-l);pad
   .tk .ti{font-size:15.5px}
   .tk .du,.tk details{font-size:13px}
   .jump a{font-size:13.5px;padding:5px 10px}
+  .todo-btn+.todo-btn{margin-top:-33px}
+  .hkv{grid-template-columns:1fr}
+  .hkv b{border:0;padding-bottom:0}
+  .hkv ul,.hkv span{padding-top:2px}
+  .hseg button{padding:7px 11px}
 }
 @media print{
   :root,:root[data-theme=dark]{--white:#FFFFFF;--black:#151617;--gray-d:#5D6064;--gray-l:#B9BBBE;--gray-xl:#ECECED;--accent:#1D2C4C;--red:#C8281E;--on-red:#FFFFFF;color-scheme:light}
-  .theme,.toast,.jump{display:none}
+  .theme,.toast,.jump,.hseg,.hask{display:none}
 }
 </style>
 </head>
@@ -360,6 +395,7 @@ function renderPage(data, nowMs) {
   /* ToDo ボタン（2026-12-04）：数は毎時の集計（status.todo.counts）から。todo が無い status では出さない */
   var td = data.todo;
   if (td && td.counts) h += todoButton(td.counts, data.my_turn);
+  if (data.hikitsugi) h += hkButton(data.hikitsugi);
 
   /* 毎月の業務：すごろく */
   if (monthly.length) {
@@ -631,6 +667,100 @@ function renderTodoView(status, st, nowMs) {
   return h;
 }
 
+/* ===== 引き継ぎ（2026-12-07）=====
+   #hikitsugi の別画面。材料は毎時の集計と申し送りのたびに更新される status.hikitsugi だけ（通信しない）。
+   開いた「くわしく見る」は HK.open に覚え、アプリに戻って描き直しても閉じない。 */
+var HK = { view: 'anken', src: 'all', open: {} };
+var HK_LABEL = [['done', 'やったこと'], ['decided', '決まったこと'], ['todo', 'やること'], ['left', '残ったこと']];
+
+function hkFrom(x) { return x.src === 'PC' ? 'PCから' : 'Duetから'; }
+function hkTime(iso) { var p = parts(iso); return p ? p.m + '/' + p.d + ' ' + p.hh + ':' + p.mm : ''; }
+function hkButton(hk) {
+  var c = hk.counts || {}, miss = (hk.slots || []).filter(function (s) { return s.state === 'missing'; });
+  return '<button type="button" class="todo-btn" data-go="hikitsugi"><span><b>引き継ぎ ' + (+c.anken || 0) + '案件</b>' +
+    '<span class="sub">あなたの確認・作業待ち ' + (+c.me || 0) + '・今日届いた ' + (+c.today || 0) +
+    miss.map(function (s) { return '・<span class="fail">' + esc(s.time) + ' の定時の分が届いていない</span>'; }).join('') +
+    '</span></span><em aria-hidden="true">›</em></button>';
+}
+function hkMeta(x) {
+  return '<div class="hmeta"><span class="hsrc' + (x.src === 'PC' ? ' pc' : '') + '">' + hkFrom(x) + '</span><span>' + hkTime(x.at) + '</span>' +
+    '<span>きっかけ：' + esc(x.trig) + (x.target ? '（' + esc(x.target) + '）' : '') + '</span>' +
+    '<span>' + (x.src === 'PC' ? 'Duet' : 'PC') + 'の受け取り：' + esc(x.recv) + '</span></div>';
+}
+function hkNext(x) { return ((x.h || {}).next || []).join(' ') || 'なし'; }
+function hkDetails(key, sum, inner) {
+  return '<details data-hk="' + esc(key) + '"' + (HK.open[key] ? ' open' : '') + '><summary>' + esc(sum) + '</summary>' + inner + '</details>';
+}
+function hkBody(x) {
+  return '<div class="hkv">' + HK_LABEL.map(function (l) {
+    var a = (x.h || {})[l[0]] || [];
+    return '<b>' + l[1] + '</b>' + (a.length ? '<ul>' + a.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '<span>なし</span>');
+  }).join('') + '</div>';
+}
+function hkCard(x, olds) {
+  var id = x.src + x.at + x.anken;
+  var old = (olds || []).map(function (o) {
+    var h = o.h || {};
+    return '<div class="hold">' + hkMeta(o) + hkDetails('d' + o.src + o.at + o.anken, o.yoten || (h.done || [])[0] || hkNext(o),
+      hkBody(o) + '<p class="hnx"><b>次にやること</b>' + esc(hkNext(o)) + '</p>') + '</div>';
+  }).join('');
+  return '<article class="hc"><h3>' + esc(x.anken) + '</h3>' + hkMeta(x) +
+    (x.yoten ? '<p class="hyo">' + esc(x.yoten) + '</p>' : '') +
+    '<p class="hnx"><b>次にやること</b>' + esc(hkNext(x)) + '</p>' +
+    hkDetails('d' + id, 'くわしく見る', hkBody(x)) +
+    (old ? hkDetails('o' + x.anken, 'これまでの引き継ぎ ' + olds.length + '件', old) : '') +
+    '<button type="button" class="hask" data-ask="' + esc('「' + x.anken + '」の引き継ぎ（' + hkTime(x.at) + ' ' + hkFrom(x) + '）について教えて：') +
+    '">この件を質問する（文をコピー）</button></article>';
+}
+function renderHikitsugi(status, nowMs) {
+  var hk = status && status.hikitsugi;
+  var h = '<div class="tview"><div class="tctx"><button type="button" class="back" data-go="top">‹ 実施状況へ戻る</button>' +
+    (status && status.generated_at ? '<span>更新 ' + fmtStamp(status.generated_at) + '</span>' : '') + '</div>';
+  var gen = Date.parse(status && status.generated_at);
+  if (hk && (isNaN(gen) || nowMs - gen > STALE_MS)) h += '<div class="stale">✕ PC からの更新が止まっています。下の内容は最終更新の時点のものです。</div>';
+  h += '<header><h1>引き継ぎ</h1></header>';
+  if (!hk) return h + '<div class="tnone">引き継ぎのデータを読めませんでした。次の集計（毎時）で読み直します。</div></div>';
+
+  var sl = { ok: '届いた', missing: '届いていない', wait: 'まだ', before: '明日から' };
+  h += '<div class="hslots"><span>' + (status.today ? mdw(status.today) : '今日') + 'の定時の振り返り</span>' + (hk.slots || []).map(function (s) {
+    return '<span>' + esc(s.time.replace(/^0/, '')) + '　<b' + (s.state === 'missing' ? ' class="fail"' : '') + '>' + sl[s.state] +
+      (s.at ? '（' + hkTime(s.at).split(' ')[1] + '）' : '') + '</b></span>';
+  }).join('') + '</div>';
+
+  var me = hk.me || [];
+  h += '<section><div class="tl">あなたの確認・作業待ち <small>' + me.length + '件</small></div>' +
+    (me.length ? '<div class="mtnote">済んだら Duet か PC に伝えてください。次の引き継ぎで消えます。</div>' : '<div class="mtnote">ありません。</div>') +
+    me.map(function (m) {
+      return '<div class="hme"><i aria-hidden="true"></i><div>' + esc(m.text) + '<small>' + esc(m.anken) + '　' + hkFrom(m) + ' ' + hkTime(m.at) + '</small></div></div>';
+    }).join('') + '</section>';
+
+  function seg(k, v, l) { return '<button type="button" data-hk' + k + '="' + v + '" aria-pressed="' + (HK[k] === v) + '">' + l + '</button>'; }
+  h += '<div class="hseg"><div>' + seg('view', 'anken', '案件ごと') + seg('view', 'time', '届いた順') + '</div><div>' +
+    seg('src', 'all', 'すべて') + seg('src', 'Duet', 'Duetから') + seg('src', 'PC', 'PCから') + '</div></div>';
+  var L = (hk.items || []).filter(function (x) { return HK.src === 'all' || x.src === HK.src; });
+  if (!L.length) h += '<div class="tnone">引き継ぎはありません。</div>';
+  if (HK.view === 'time') h += L.map(function (x) { return hkCard(x); }).join('');
+  else {
+    var order = [], g = {};
+    L.forEach(function (x) { var k = 'k' + x.anken; if (!g[k]) { g[k] = []; order.push(k); } g[k].push(x); });
+    h += order.map(function (k) { return hkCard(g[k][0], g[k].slice(1)); }).join('');
+  }
+  return h + '</div>';
+}
+function hkCopy(btn) {
+  var q = btn.getAttribute('data-ask');
+  function ok() { btn.textContent = 'コピーしました。Duet か PC に貼ってください'; }
+  function old() {   /* GAS の枠の中などで clipboard が使えないとき */
+    var t = document.createElement('textarea'), r = false;
+    t.value = q; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select();
+    try { r = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(t);
+    if (r) ok(); else btn.textContent = q;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(q).then(ok, old); else old();
+}
+
 /* ===== 画面の切り替えと「済」の動き（ブラウザだけ） ===== */
 var JISSHI = { status: null, note: '' };
 var TODO = { mode: 'loading', tasks: null, lists: null, fetched_at: null, err: '', pending: {}, inflight: {}, completed: {},
@@ -638,6 +768,7 @@ var TODO = { mode: 'loading', tasks: null, lists: null, fetched_at: null, err: '
 
 function todoBusy() { return Object.keys(TODO.pending).length > 0 || Object.keys(TODO.inflight).length > 0; }
 function isTodoView() { return typeof location !== 'undefined' && location.hash === '#todo'; }
+function isHkView() { return typeof location !== 'undefined' && location.hash === '#hikitsugi'; }
 
 function jisshiShow(opts) {
   if (typeof document === 'undefined') return;
@@ -649,6 +780,8 @@ function jisshiShow(opts) {
         if (!todoBusy()) todoLoad();
       }
       el.innerHTML = renderTodoView(JISSHI.status, TODO, Date.now());
+    } else if (isHkView()) {
+      el.innerHTML = (JISSHI.note ? '<div class="stale">' + esc(JISSHI.note) + '</div>' : '') + renderHikitsugi(JISSHI.status, Date.now());
     } else {
       el.innerHTML = (JISSHI.note ? '<div class="stale">' + esc(JISSHI.note) + '</div>' : '') + renderPage(JISSHI.status, Date.now());
     }
@@ -768,12 +901,17 @@ function todoFlush() { Object.keys(TODO.pending).forEach(todoFire); }
 (function () {
   if (typeof document === 'undefined') return;
   document.addEventListener('click', function (ev) {
-    var a = ev.target.closest ? ev.target.closest('[data-go],[data-jump],.tk .ck,#tbtn') : null;
+    var a = ev.target.closest ? ev.target.closest('[data-go],[data-jump],.tk .ck,#tbtn,[data-hkview],[data-hksrc],[data-ask]') : null;
     if (!a) return;
     if (a.id === 'tbtn') {
       if (a.getAttribute('data-kind') === 'err') todoToastOff();
       else if (TODO.last) todoUndo(TODO.last);
       return;
+    }
+    if (a.hasAttribute('data-ask')) return hkCopy(a);
+    if (a.hasAttribute('data-hkview') || a.hasAttribute('data-hksrc')) {
+      if (a.hasAttribute('data-hkview')) HK.view = a.getAttribute('data-hkview'); else HK.src = a.getAttribute('data-hksrc');
+      return jisshiShow({});
     }
     if (a.classList.contains('ck')) {
       var row = a.closest('.tk');
@@ -789,9 +927,9 @@ function todoFlush() { Object.keys(TODO.pending).forEach(todoFire); }
     }
     var go = a.getAttribute('data-go');
     ev.preventDefault();
-    if (go === 'todo') {
+    if (go === 'todo' || go === 'hikitsugi') {
       TODO.fromTop = true;
-      location.hash = 'todo';         /* hashchange で描く */
+      location.hash = go;         /* hashchange で描く */
     } else if (TODO.fromTop) {
       TODO.fromTop = false;
       history.back();
@@ -801,11 +939,15 @@ function todoFlush() { Object.keys(TODO.pending).forEach(todoFire); }
     }
   });
   window.addEventListener('hashchange', function () {
-    if (!isTodoView()) TODO.fromTop = false;
+    if (!isTodoView() && !isHkView()) TODO.fromTop = false;
     jisshiShow({ enter: isTodoView() });
     window.scrollTo(0, 0);
   });
   window.addEventListener('pagehide', todoFlush);
+  document.addEventListener('toggle', function (ev) {
+    var k = ev.target.getAttribute && ev.target.getAttribute('data-hk');
+    if (k) { if (ev.target.open) HK.open[k] = 1; else delete HK.open[k]; }
+  }, true);
 })();
 
 /* 色の切り替えボタン */
