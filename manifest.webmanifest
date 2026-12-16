@@ -1,6 +1,6 @@
 {
-  "name": "業務の実施状況",
-  "short_name": "実施状況",
+  "name": "task",
+  "short_name": "task",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./index.html",
