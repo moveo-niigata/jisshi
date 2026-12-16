@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>業務の実施状況</title>
+<title>task</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-moveo-32.png">
@@ -352,7 +352,7 @@ function spark(cells) {
 function renderPage(data, nowMs) {
   if (!data || typeof data !== 'object' || !data.month) {
     return shell(
-      '<header><h1>業務の実施状況</h1></header>' +
+      '<header><h1>task</h1></header>' +
       '<div class="empty">まだデータが届いていません。PC の集計が初めて送信を終えると、ここに表示されます。<br>' +
       'しばらく経っても変わらないときは、PC の <b>jisshi-jokyo</b> のタイマーと送信先の設定（~/.config/jisshi-jokyo/env）を確かめてください。</div>');
   }
@@ -371,7 +371,7 @@ function renderPage(data, nowMs) {
     h += '<div class="stale">✕ PC からの更新が止まっています（最終 ' + fmtStamp(data.generated_at) + '）。下の内容はその時点のものです。</div>';
   }
 
-  h += '<header><h1>業務の実施状況　' + Y + '年' + M + '月</h1>' +
+  h += '<header><h1>task　' + Y + '年' + M + '月</h1>' +
        '<div class="note">最終更新 ' + fmtStamp(data.generated_at) + '　PC から1時間ごとに更新</div></header>';
 
   /* 冒頭の文章 */
@@ -572,7 +572,7 @@ function renderTodoView(status, st, nowMs) {
   var pend = st.pending || {}, comp = st.completed || {};
   var stamp = live ? st.fetched_at : (todo && todo.generated_at);
   var h = '<div class="tview">';
-  h += '<div class="tctx"><button type="button" class="back" data-go="top">‹ 実施状況へ戻る</button>' +
+  h += '<div class="tctx"><button type="button" class="back" data-go="top">‹ taskへ戻る</button>' +
     (stamp ? '<span>更新 ' + fmtStamp(stamp) + '</span>' : '') + '</div>';
   h += '<header><h1>ToDo</h1></header>';
 
@@ -780,7 +780,7 @@ function hkCard(x, olds) {
 }
 function renderHikitsugi(status, nowMs) {
   var hk = status && status.hikitsugi;
-  var h = '<div class="tview"><div class="tctx"><button type="button" class="back" data-go="top">‹ 実施状況へ戻る</button>' +
+  var h = '<div class="tview"><div class="tctx"><button type="button" class="back" data-go="top">‹ taskへ戻る</button>' +
     (status && status.generated_at ? '<span>更新 ' + fmtStamp(status.generated_at) + '</span>' : '') + '</div>';
   var gen = Date.parse(status && status.generated_at);
   if (hk && (isNaN(gen) || nowMs - gen > STALE_MS)) h += '<div class="stale">✕ PC からの更新が止まっています。下の内容は最終更新の時点のものです。</div>';
@@ -854,7 +854,7 @@ function jisshiShow(opts) {
       el.innerHTML = (JISSHI.note ? '<div class="stale">' + esc(JISSHI.note) + '</div>' : '') + renderPage(JISSHI.status, Date.now());
     }
   } catch (err) {
-    el.innerHTML = '<header><h1>業務の実施状況</h1></header><div class="stale">表示中にエラーが起きました：' + esc(err && err.message) + '</div>';
+    el.innerHTML = '<header><h1>task</h1></header><div class="stale">表示中にエラーが起きました：' + esc(err && err.message) + '</div>';
   }
 }
 
@@ -1081,7 +1081,7 @@ function todoFlush() { Object.keys(TODO.pending).forEach(todoFire); }
   }
 
   function keyForm(msg) {
-    el.innerHTML = '<header><h1>業務の実施状況</h1></header>' +
+    el.innerHTML = '<header><h1>task</h1></header>' +
       '<section><h2>見るための鍵</h2>' + (msg ? '<div class="stale">' + esc(msg) + '</div>' : '') +
       '<p class="note">この機器で初めて開くときだけ、鍵を入れます。鍵はこの機器の中にだけ保存されます。</p>' +
       '<form id="kf" style="display:grid;gap:8px;max-width:520px">' +
@@ -1099,7 +1099,7 @@ function todoFlush() { Object.keys(TODO.pending).forEach(todoFire); }
     if (!key) return keyForm('');
     var cached = get(CACHE_NAME);
     if (cached) { try { draw(JSON.parse(cached), '読み込み中…（前回の表示）'); } catch (e) {} }
-    else el.innerHTML = '<header><h1>業務の実施状況</h1><div class="note">読み込み中…</div></header>';
+    else el.innerHTML = '<header><h1>task</h1><div class="note">読み込み中…</div></header>';
     fetch(API + '?format=json&k=' + encodeURIComponent(key), { credentials: 'omit', cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
@@ -1109,7 +1109,7 @@ function todoFlush() { Object.keys(TODO.pending).forEach(todoFire); }
       })
       .catch(function () {
         if (cached) { try { return draw(JSON.parse(cached), '通信できないため、前回の表示です', true); } catch (e) {} }
-        el.innerHTML = '<header><h1>業務の実施状況</h1></header><div class="stale">通信できませんでした。電波のよい所で開き直してください。</div>';
+        el.innerHTML = '<header><h1>task</h1></header><div class="stale">通信できませんでした。電波のよい所で開き直してください。</div>';
       });
   }
 
