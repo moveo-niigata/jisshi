@@ -203,6 +203,8 @@ footer{color:var(--gray-d);font-size:12px;border-top:1px solid var(--gray-l);pad
 /* 引き継ぎ（2026-12-07）：トップのボタン＋別画面。案件ごと・届いた順。赤は「定時の分が届いていない」だけ */
 .todo-btn+.todo-btn{margin-top:-37px}
 .hslots{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:13px}
+.hir{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:7px 0;border-bottom:1px solid var(--gray-l);font-size:14px}
+.hir b{min-width:3.5em}.hir b.hirw{color:var(--accent)}.hir small{color:var(--gray-d)}.hirr{flex-basis:100%;font-size:13px;color:var(--gray-d)}
 .hslots b{color:var(--accent)}
 .hslots b.fail{color:var(--red)}
 .hseg{display:flex;flex-wrap:wrap;gap:8px 16px;position:sticky;top:0;background:var(--white);padding:8px 0;z-index:2}
@@ -744,7 +746,7 @@ function hkTime(iso) { var p = parts(iso); return p ? p.m + '/' + p.d + ' ' + p.
 function hkButton(hk) {
   var c = hk.counts || {}, miss = (hk.slots || []).filter(function (s) { return s.state === 'missing'; });
   return '<button type="button" class="todo-btn" data-go="hikitsugi"><span><b>引き継ぎ ' + (+c.anken || 0) + '案件</b>' +
-    '<span class="sub">あなたの確認・作業待ち ' + (hk.me || []).filter(function (m) { return !hkReplyOf(JISSHI.status, m); }).length + '・今日届いた ' + (+c.today || 0) +
+    '<span class="sub">あなたの確認・作業待ち ' + (hk.me || []).filter(function (m) { return !hkReplyOf(JISSHI.status, m); }).length + '・依頼 まだ ' + (+c.irai_open || 0) + '・今日届いた ' + (+c.today || 0) +
     miss.map(function (s) { return '・<span class="fail">' + esc(s.time) + ' の定時の分が届いていない</span>'; }).join('') +
     '</span></span><em aria-hidden="true">›</em></button>';
 }
@@ -788,7 +790,7 @@ function renderHikitsugi(status, nowMs) {
   if (!hk) return h + '<div class="tnone">引き継ぎのデータを読めませんでした。次の集計（毎時）で読み直します。</div></div>';
 
   var sl = { ok: '届いた', missing: '届いていない', wait: 'まだ', before: '明日から' };
-  h += '<div class="hslots"><span>' + (status.today ? mdw(status.today) : '今日') + 'の定時の振り返り</span>' + (hk.slots || []).map(function (s) {
+  if ((hk.slots || []).length) h += '<div class="hslots"><span>' + (status.today ? mdw(status.today) : '今日') + 'の定時の振り返り</span>' + (hk.slots || []).map(function (s) {
     return '<span>' + esc(s.time.replace(/^0/, '')) + '　<b' + (s.state === 'missing' ? ' class="fail"' : '') + '>' + sl[s.state] +
       (s.at ? '（' + hkTime(s.at).split(' ')[1] + '）' : '') + '</b></span>';
   }).join('') + '</div>';
@@ -799,6 +801,15 @@ function renderHikitsugi(status, nowMs) {
   h += '<section><div class="tl">あなたの確認・作業待ち <small>' + rest + '件' + (me.length > rest ? '・返事済み ' + (me.length - rest) + '件' : '') + '</small></div>' +
     (me.length ? '<div class="mtnote">ここから返事を送れます。PC が反映して次の引き継ぎを書くと消えます。</div>' : '<div class="mtnote">ありません。</div>') +
     me.map(function (m) { return hkMe(status, m); }).join('') + '</section>';
+  /* 依頼の状態（依頼箱・2026-12-27 全体設計 第4版） */
+  var IR = hk.irai || [], iro = IR.filter(function (r) { return r.state !== '済み'; }).length;
+  h += '<section><div class="tl">依頼の状態 <small>まだ ' + iro + '件・最近済んだ ' + (IR.length - iro) + '件</small></div>' +
+    (IR.length ? IR.map(function (r) {
+      return '<div class="hir"><span class="hsrc' + (r.from === 'PC' ? ' pc' : '') + '">' + (r.from === 'PC' ? 'PC' : 'Duet') + '</span>' +
+        '<b' + (r.state === '済み' ? '' : ' class="hirw"') + '>' + esc(r.state) + '</b>' +
+        '<span>' + esc(r.anken) + '｜' + esc(r.title) + '</span><small>' + hkTime(r.at) + '</small>' +
+        (r.result ? '<div class="hirr">結果：' + esc(r.result) + '</div>' : '') + '</div>';
+    }).join('') : '<div class="mtnote">ありません。</div>') + '</section>';
 
   function seg(k, v, l) { return '<button type="button" data-hk' + k + '="' + v + '" aria-pressed="' + (HK[k] === v) + '">' + l + '</button>'; }
   h += '<div class="hseg"><div>' + seg('view', 'anken', '案件ごと') + seg('view', 'time', '届いた順') + '</div><div>' +
